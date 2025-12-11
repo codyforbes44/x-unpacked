@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles } from 'lucide-react';
 import { PostWithDetails } from '@/hooks/usePosts';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
+import { useAIReply } from '@/hooks/useAI';
+import AIReplySuggestions from '@/components/AIReplySuggestions';
+import { toast } from '@/hooks/use-toast';
 
 type ReactionType = 'love' | 'funny' | 'insightful' | 'fire' | 'sad';
 
@@ -29,9 +32,28 @@ const formatNumber = (num: number): string => {
 
 const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPostProps) => {
   const [showReactions, setShowReactions] = useState(false);
+  const [showAIReply, setShowAIReply] = useState(false);
+  const { suggestions, getSuggestions, clearSuggestions, loading: aiLoading } = useAIReply();
 
   const totalReactions = post.reactions.reduce((sum, r) => sum + r.count, 0);
   const primaryReaction = post.reactions.find((r) => r.user_reacted) || post.reactions.find((r) => r.count > 0);
+
+  const handleAIReply = async () => {
+    if (showAIReply) {
+      setShowAIReply(false);
+      clearSuggestions();
+    } else {
+      setShowAIReply(true);
+      await getSuggestions(post.content);
+    }
+  };
+
+  const handleSelectSuggestion = (text: string) => {
+    navigator.clipboard.writeText(text);
+    toast({ title: 'Reply copied!', description: 'Paste it in your reply' });
+    setShowAIReply(false);
+    clearSuggestions();
+  };
 
   return (
     <article className="border-b border-border p-4 hover:bg-muted/30 transition-colors">
@@ -134,6 +156,19 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
               )}
             </div>
 
+            {/* AI Reply */}
+            <button
+              onClick={handleAIReply}
+              className={cn(
+                'flex items-center gap-1.5 transition-colors group',
+                showAIReply ? 'text-primary' : 'text-muted-foreground hover:text-primary'
+              )}
+            >
+              <div className="p-2 rounded-full group-hover:bg-primary/10 transition-colors">
+                <Sparkles className="w-4 h-4" />
+              </div>
+            </button>
+
             {/* Bookmark */}
             <button
               onClick={() => onBookmark(post.id)}
@@ -154,6 +189,15 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
               </div>
             </button>
           </div>
+
+          {/* AI Reply Suggestions */}
+          {showAIReply && (
+            <AIReplySuggestions 
+              suggestions={suggestions} 
+              loading={aiLoading} 
+              onSelect={handleSelectSuggestion} 
+            />
+          )}
         </div>
       </div>
     </article>

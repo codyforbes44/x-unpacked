@@ -1,1 +1,10 @@
 project_id = "blealkybsagerdvccjcf"
+
+[functions.ai-compose]
+verify_jwt = false
+
+[functions.ai-trending]
+verify_jwt = false
+
+[functions.ai-reply]
+verify_jwt = false
