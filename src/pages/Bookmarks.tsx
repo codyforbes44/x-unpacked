@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import SEOHead from '@/components/SEOHead';
 import { useBookmarks, BookmarkedPost } from '@/hooks/useBookmarks';
 import { usePosts, PostWithDetails } from '@/hooks/usePosts';
 import EnhancedPost from '@/components/EnhancedPost';
@@ -40,18 +41,25 @@ const Bookmarks = () => {
   // Show sign-in prompt for visitors
   if (!authLoading && !user) {
     return (
-      <ResponsiveLayout title="Bookmarks">
-        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
-          <Bookmark className="w-12 h-12 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-bold mb-2">Save posts for later</h2>
-          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
-            Sign in to bookmark posts and easily find them again.
-          </p>
-          <Button onClick={() => navigate('/auth')} className="rounded-full">
-            Sign in
-          </Button>
-        </div>
-      </ResponsiveLayout>
+      <>
+        <SEOHead 
+          title="Bookmarks - Holly"
+          description="Save your favorite posts on Holly."
+          noindex
+        />
+        <ResponsiveLayout title="Bookmarks">
+          <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+            <Bookmark className="w-12 h-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-bold mb-2">Save posts for later</h2>
+            <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
+              Sign in to bookmark posts and easily find them again.
+            </p>
+            <Button onClick={() => navigate('/auth')} className="rounded-full">
+              Sign in
+            </Button>
+          </div>
+        </ResponsiveLayout>
+      </>
     );
   }
 

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import SEOHead from '@/components/SEOHead';
 import { useNotifications } from '@/hooks/useNotifications';
 import NotificationItem from '@/components/NotificationItem';
 import { Bell, Loader2, CheckCheck } from 'lucide-react';
@@ -14,18 +15,25 @@ const Notifications = () => {
   // Show sign-in prompt for visitors
   if (!authLoading && !user) {
     return (
-      <ResponsiveLayout title="Notifications">
-        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
-          <Bell className="w-12 h-12 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-bold mb-2">Stay in the loop</h2>
-          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
-            Sign in to see when others interact with your posts.
-          </p>
-          <Button onClick={() => navigate('/auth')} className="rounded-full">
-            Sign in
-          </Button>
-        </div>
-      </ResponsiveLayout>
+      <>
+        <SEOHead 
+          title="Notifications - Holly"
+          description="Stay updated with notifications on Holly."
+          noindex
+        />
+        <ResponsiveLayout title="Notifications">
+          <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+            <Bell className="w-12 h-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-bold mb-2">Stay in the loop</h2>
+            <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
+              Sign in to see when others interact with your posts.
+            </p>
+            <Button onClick={() => navigate('/auth')} className="rounded-full">
+              Sign in
+            </Button>
+          </div>
+        </ResponsiveLayout>
+      </>
     );
   }
 

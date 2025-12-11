@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import SEOHead from '@/components/SEOHead';
 import ConversationList from '@/components/ConversationList';
 import MessageThread from '@/components/MessageThread';
 import { useMessages } from '@/hooks/useMessages';
@@ -19,18 +20,25 @@ const Messages = () => {
   // Show sign-in prompt for visitors
   if (!authLoading && !user) {
     return (
-      <ResponsiveLayout title="Messages">
-        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
-          <Mail className="w-12 h-12 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-bold mb-2">Your conversations</h2>
-          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
-            Sign in to start private conversations with others.
-          </p>
-          <Button onClick={() => navigate('/auth')} className="rounded-full">
-            Sign in
-          </Button>
-        </div>
-      </ResponsiveLayout>
+      <>
+        <SEOHead 
+          title="Messages - Holly"
+          description="Private conversations on Holly."
+          noindex
+        />
+        <ResponsiveLayout title="Messages">
+          <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+            <Mail className="w-12 h-12 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-bold mb-2">Your conversations</h2>
+            <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
+              Sign in to start private conversations with others.
+            </p>
+            <Button onClick={() => navigate('/auth')} className="rounded-full">
+              Sign in
+            </Button>
+          </div>
+        </ResponsiveLayout>
+      </>
     );
   }
 

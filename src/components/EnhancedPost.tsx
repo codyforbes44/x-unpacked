@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
-import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles, Repeat2, Trash2, MoreHorizontal } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Heart, MessageCircle, Bookmark, Flame, Lightbulb, Laugh, Frown, Sparkles, Repeat2, Trash2, MoreHorizontal } from 'lucide-react';
 import { PostWithDetails } from '@/hooks/usePosts';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
@@ -13,6 +14,8 @@ import { PollDisplay } from '@/components/PollDisplay';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { SummarizeButton } from '@/components/SummarizeButton';
 import { ViewsCounter } from '@/components/ViewsCounter';
+import ShareButton from '@/components/ShareButton';
+import HashtagText from '@/components/HashtagText';
 import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
@@ -188,17 +191,26 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
-              <span className="font-bold text-foreground hover:underline cursor-pointer text-sm sm:text-base truncate max-w-[120px] sm:max-w-none flex items-center gap-1">
+              <Link 
+                to={`/profile/${post.profile?.username || post.user_id}`}
+                className="font-bold text-foreground hover:underline text-sm sm:text-base truncate max-w-[120px] sm:max-w-none flex items-center gap-1"
+              >
                 {post.profile?.display_name || 'Anonymous'}
                 {isVerified && <VerifiedBadge size="sm" />}
-              </span>
-              <span className="text-muted-foreground text-sm truncate max-w-[100px] sm:max-w-none">
+              </Link>
+              <Link 
+                to={`/profile/${post.profile?.username || post.user_id}`}
+                className="text-muted-foreground text-sm truncate max-w-[100px] sm:max-w-none hover:underline"
+              >
                 @{post.profile?.username || 'unknown'}
-              </span>
+              </Link>
               <span className="text-muted-foreground">·</span>
-              <span className="text-muted-foreground text-xs sm:text-sm flex-shrink-0">
+              <Link 
+                to={`/post/${post.id}`}
+                className="text-muted-foreground text-xs sm:text-sm flex-shrink-0 hover:underline"
+              >
                 {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
-              </span>
+              </Link>
             </div>
 
             {/* More menu for own posts */}
@@ -224,7 +236,7 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
 
           {/* Post content */}
           <p className="mt-1.5 sm:mt-2 text-foreground whitespace-pre-wrap break-words text-sm sm:text-base">
-            {displayContent}
+            <HashtagText content={displayContent} />
           </p>
 
           {/* Translation & Summarize buttons */}
@@ -381,11 +393,11 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
             </button>
 
             {/* Share */}
-            <button className="flex items-center gap-1 sm:gap-1.5 text-muted-foreground hover:text-primary active:scale-95 transition-all group">
-              <div className="p-2 sm:p-2 rounded-full group-hover:bg-primary/10 transition-colors">
-                <Share className="w-4 h-4 sm:w-4 sm:h-4" />
-              </div>
-            </button>
+            <ShareButton 
+              url={`/post/${post.id}`}
+              title={`${post.profile?.display_name || 'Someone'} on Holly`}
+              text={post.content.slice(0, 100)}
+            />
           </div>
 
           {/* AI Reply Suggestions */}
