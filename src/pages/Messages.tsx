@@ -13,7 +13,7 @@ const Messages = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
-  const { conversations, loading } = useMessages();
+  const { conversations, messages, loading, sendMessage, setActiveConversation } = useMessages();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -21,6 +21,13 @@ const Messages = () => {
       navigate('/auth');
     }
   }, [user, authLoading, navigate]);
+
+  // Sync local selection with hook's active conversation
+  useEffect(() => {
+    if (selectedConversationId) {
+      setActiveConversation(selectedConversationId);
+    }
+  }, [selectedConversationId, setActiveConversation]);
 
   if (authLoading || loading) {
     return (
@@ -31,6 +38,14 @@ const Messages = () => {
       </ResponsiveLayout>
     );
   }
+
+  const selectedConvo = conversations.find(c => c.id === selectedConversationId);
+
+  const handleSendMessage = async (content: string) => {
+    if (selectedConversationId) {
+      await sendMessage(selectedConversationId, content);
+    }
+  };
 
   const NewMessageButton = (
     <Button
@@ -44,8 +59,7 @@ const Messages = () => {
 
   // Mobile: Show either list or thread
   if (isMobile) {
-    if (selectedConversationId) {
-      const selectedConvo = conversations.find(c => c.id === selectedConversationId);
+    if (selectedConversationId && selectedConvo) {
       return (
         <div className="min-h-screen bg-background flex flex-col">
           {/* Thread Header */}
@@ -61,17 +75,22 @@ const Messages = () => {
               </Button>
               <div className="flex-1 min-w-0">
                 <p className="font-bold truncate">
-                  {selectedConvo?.other_user?.display_name || selectedConvo?.other_user?.username}
+                  {selectedConvo.other_user?.display_name || selectedConvo.other_user?.username}
                 </p>
                 <p className="text-sm text-muted-foreground truncate">
-                  @{selectedConvo?.other_user?.username}
+                  @{selectedConvo.other_user?.username}
                 </p>
               </div>
             </div>
           </header>
 
           <div className="flex-1">
-            <MessageThread conversationId={selectedConversationId} />
+            <MessageThread 
+              conversation={selectedConvo}
+              messages={messages}
+              onSend={handleSendMessage}
+              onBack={() => setSelectedConversationId(null)}
+            />
           </div>
         </div>
       );
@@ -93,7 +112,7 @@ const Messages = () => {
         ) : (
           <ConversationList 
             conversations={conversations}
-            selectedId={selectedConversationId}
+            activeId={selectedConversationId}
             onSelect={setSelectedConversationId}
           />
         )}
@@ -128,7 +147,7 @@ const Messages = () => {
           ) : (
             <ConversationList 
               conversations={conversations}
-              selectedId={selectedConversationId}
+              activeId={selectedConversationId}
               onSelect={setSelectedConversationId}
             />
           )}
@@ -136,8 +155,13 @@ const Messages = () => {
 
         {/* Message Thread */}
         <div className="hidden md:flex flex-1 flex-col">
-          {selectedConversationId ? (
-            <MessageThread conversationId={selectedConversationId} />
+          {selectedConversationId && selectedConvo ? (
+            <MessageThread 
+              conversation={selectedConvo}
+              messages={messages}
+              onSend={handleSendMessage}
+              onBack={() => setSelectedConversationId(null)}
+            />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center">
               <h2 className="text-2xl font-bold mb-2">Select a message</h2>

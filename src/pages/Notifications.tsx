@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 const Notifications = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { notifications, loading, markAllAsRead, unreadCount } = useNotifications();
+  const { notifications, loading, markAllAsRead, markAsRead, deleteNotification, unreadCount } = useNotifications();
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -69,6 +69,8 @@ const Notifications = () => {
             <NotificationItem 
               key={notification.id} 
               notification={notification}
+              onMarkAsRead={markAsRead}
+              onDelete={deleteNotification}
             />
           ))}
         </div>

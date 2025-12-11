@@ -2,15 +2,32 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
-import { useBookmarks } from '@/hooks/useBookmarks';
+import { useBookmarks, BookmarkedPost } from '@/hooks/useBookmarks';
+import { usePosts, PostWithDetails } from '@/hooks/usePosts';
 import EnhancedPost from '@/components/EnhancedPost';
-import { usePosts } from '@/hooks/usePosts';
 import { Bookmark, Loader2 } from 'lucide-react';
+
+// Convert BookmarkedPost to PostWithDetails format
+const convertToPostWithDetails = (bookmark: BookmarkedPost, userId: string | undefined): PostWithDetails => ({
+  id: bookmark.id,
+  content: bookmark.content,
+  image_url: bookmark.image_url,
+  created_at: bookmark.created_at,
+  user_id: bookmark.user_id,
+  profile: bookmark.profile,
+  reactions: bookmark.reactions.map(r => ({
+    reaction_type: r.reaction_type as 'love' | 'funny' | 'insightful' | 'fire' | 'sad',
+    count: 1,
+    user_reacted: r.user_id === userId
+  })),
+  comments_count: bookmark.comments_count,
+  bookmarked: true
+});
 
 const Bookmarks = () => {
   const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const { posts, loading: bookmarksLoading, refetch } = useBookmarks();
+  const { bookmarks, loading: bookmarksLoading, refetch } = useBookmarks();
   const { toggleReaction, toggleBookmark } = usePosts();
 
   useEffect(() => {
@@ -33,6 +50,8 @@ const Bookmarks = () => {
       </ResponsiveLayout>
     );
   }
+
+  const posts = bookmarks.map(b => convertToPostWithDetails(b, user?.id));
 
   return (
     <ResponsiveLayout title="Bookmarks">
