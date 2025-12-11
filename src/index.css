@@ -103,4 +103,23 @@
   .glow-blue {
     box-shadow: var(--shadow-glow);
   }
+
+  /* Safe area for mobile devices with notches */
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Touch-friendly tap targets */
+  .touch-target {
+    @apply min-h-[44px] min-w-[44px];
+  }
+
+  /* Active state for touch */
+  .touch-active:active {
+    @apply scale-95 opacity-80;
+  }
 }

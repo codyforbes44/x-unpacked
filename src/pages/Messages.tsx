@@ -1,41 +1,154 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import EnhancedSidebar from '@/components/EnhancedSidebar';
-import { Mail } from 'lucide-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import ConversationList from '@/components/ConversationList';
+import MessageThread from '@/components/MessageThread';
+import { useMessages } from '@/hooks/useMessages';
+import { Mail, Loader2, PenSquare, ArrowLeft } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const Messages = () => {
-  const { user, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const { conversations, loading } = useMessages();
+  const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!authLoading && !user) {
       navigate('/auth');
     }
-  }, [user, loading, navigate]);
+  }, [user, authLoading, navigate]);
 
-  if (loading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
+  if (authLoading || loading) {
+    return (
+      <ResponsiveLayout title="Messages">
+        <div className="flex justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </ResponsiveLayout>
+    );
   }
 
-  return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto flex">
-        <EnhancedSidebar />
-        
-        <main className="flex-1 border-x border-border min-h-screen max-w-2xl">
-          <div className="sticky top-0 bg-background/80 backdrop-blur-md z-10 p-4 border-b border-border">
-            <h1 className="text-xl font-bold">Messages</h1>
+  const NewMessageButton = (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="w-10 h-10 rounded-full"
+    >
+      <PenSquare className="w-5 h-5" />
+    </Button>
+  );
+
+  // Mobile: Show either list or thread
+  if (isMobile) {
+    if (selectedConversationId) {
+      const selectedConvo = conversations.find(c => c.id === selectedConversationId);
+      return (
+        <div className="min-h-screen bg-background flex flex-col">
+          {/* Thread Header */}
+          <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-md border-b border-border">
+            <div className="flex items-center gap-3 h-14 px-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="w-10 h-10 rounded-full"
+                onClick={() => setSelectedConversationId(null)}
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <div className="flex-1 min-w-0">
+                <p className="font-bold truncate">
+                  {selectedConvo?.other_user?.display_name || selectedConvo?.other_user?.username}
+                </p>
+                <p className="text-sm text-muted-foreground truncate">
+                  @{selectedConvo?.other_user?.username}
+                </p>
+              </div>
+            </div>
+          </header>
+
+          <div className="flex-1">
+            <MessageThread conversationId={selectedConversationId} />
           </div>
-          
+        </div>
+      );
+    }
+
+    return (
+      <ResponsiveLayout title="Messages" headerRightAction={NewMessageButton}>
+        {conversations.length === 0 ? (
           <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
             <Mail className="w-12 h-12 text-muted-foreground mb-4" />
             <h2 className="text-xl font-bold mb-2">Welcome to your inbox!</h2>
-            <p className="text-muted-foreground">Direct messages coming soon. Stay tuned!</p>
+            <p className="text-muted-foreground text-sm">
+              Drop a line, share posts and more with private conversations.
+            </p>
+            <Button className="mt-4 rounded-full">
+              Write a message
+            </Button>
           </div>
-        </main>
+        ) : (
+          <ConversationList 
+            conversations={conversations}
+            selectedId={selectedConversationId}
+            onSelect={setSelectedConversationId}
+          />
+        )}
+      </ResponsiveLayout>
+    );
+  }
+
+  // Desktop: Split view
+  return (
+    <ResponsiveLayout showRightSidebar={false}>
+      <div className="flex h-screen">
+        {/* Conversations List */}
+        <div className="w-full md:w-80 lg:w-96 border-r border-border flex flex-col">
+          <div className="sticky top-0 bg-background/80 backdrop-blur-md z-10 p-4 border-b border-border flex items-center justify-between">
+            <h1 className="text-xl font-bold">Messages</h1>
+            <Button variant="ghost" size="icon" className="rounded-full">
+              <PenSquare className="w-5 h-5" />
+            </Button>
+          </div>
+          
+          {conversations.length === 0 ? (
+            <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
+              <Mail className="w-12 h-12 text-muted-foreground mb-4" />
+              <h2 className="text-xl font-bold mb-2">Welcome to your inbox!</h2>
+              <p className="text-muted-foreground">
+                Drop a line, share posts and more with private conversations.
+              </p>
+              <Button className="mt-4 rounded-full">
+                Write a message
+              </Button>
+            </div>
+          ) : (
+            <ConversationList 
+              conversations={conversations}
+              selectedId={selectedConversationId}
+              onSelect={setSelectedConversationId}
+            />
+          )}
+        </div>
+
+        {/* Message Thread */}
+        <div className="hidden md:flex flex-1 flex-col">
+          {selectedConversationId ? (
+            <MessageThread conversationId={selectedConversationId} />
+          ) : (
+            <div className="flex-1 flex flex-col items-center justify-center text-center">
+              <h2 className="text-2xl font-bold mb-2">Select a message</h2>
+              <p className="text-muted-foreground">
+                Choose from your existing conversations or start a new one.
+              </p>
+            </div>
+          )}
+        </div>
       </div>
-    </div>
+    </ResponsiveLayout>
   );
 };
 

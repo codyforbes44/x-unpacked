@@ -10,7 +10,7 @@ const whoToFollow = [
 
 const RightSidebar = () => {
   return (
-    <aside className="fixed right-0 top-0 h-screen w-[350px] px-6 py-2 overflow-y-auto">
+    <aside className="sticky top-0 h-screen px-4 xl:px-6 py-2 overflow-y-auto hidden lg:block">
       {/* Search */}
       <div className="sticky top-0 pt-1 pb-3 bg-background">
         <div className="relative">
@@ -46,9 +46,9 @@ const RightSidebar = () => {
         {whoToFollow.map((user, i) => (
           <div
             key={i}
-            className="px-4 py-3 hover-card cursor-pointer flex items-center gap-3"
+            className="px-4 py-3 hover:bg-muted/50 cursor-pointer flex items-center gap-3 transition-colors"
           >
-            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/50 to-primary flex items-center justify-center text-primary-foreground font-bold">
+            <div className="h-10 w-10 rounded-full bg-gradient-to-br from-primary/50 to-primary flex items-center justify-center text-primary-foreground font-bold flex-shrink-0">
               {user.name.charAt(0)}
             </div>
             <div className="flex-1 min-w-0">
@@ -64,14 +64,14 @@ const RightSidebar = () => {
             </div>
             <Button 
               variant="outline" 
-              className="rounded-full font-bold border-foreground text-foreground hover:bg-foreground hover:text-background"
+              className="rounded-full font-bold border-foreground text-foreground hover:bg-foreground hover:text-background flex-shrink-0"
             >
               Follow
             </Button>
           </div>
         ))}
         
-        <button className="w-full px-4 py-3 text-left text-primary hover-card">
+        <button className="w-full px-4 py-3 text-left text-primary hover:bg-muted/50 transition-colors">
           Show more
         </button>
       </div>
