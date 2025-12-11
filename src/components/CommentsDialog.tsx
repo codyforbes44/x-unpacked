@@ -1,0 +1,195 @@
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/use-toast';
+import { formatDistanceToNow } from 'date-fns';
+import { Loader2, Reply } from 'lucide-react';
+
+interface Profile {
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+}
+
+interface Comment {
+  id: string;
+  content: string;
+  created_at: string;
+  user_id: string;
+  parent_id: string | null;
+  profile: Profile | null;
+}
+
+interface CommentsDialogProps {
+  postId: string | null;
+  open: boolean;
+  onClose: () => void;
+}
+
+const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [newComment, setNewComment] = useState('');
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const fetchComments = async () => {
+    if (!postId) return;
+    setLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('comments')
+        .select('*')
+        .eq('post_id', postId)
+        .order('created_at', { ascending: true });
+
+      if (error) throw error;
+
+      // Fetch profiles for each comment
+      const commentsWithProfiles = await Promise.all(
+        (data || []).map(async (comment) => {
+          const { data: profileData } = await supabase
+            .from('profiles')
+            .select('username, display_name, avatar_url')
+            .eq('user_id', comment.user_id)
+            .maybeSingle();
+
+          return {
+            ...comment,
+            profile: profileData,
+          };
+        })
+      );
+
+      setComments(commentsWithProfiles);
+    } catch (error) {
+      console.error('Error fetching comments:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (open && postId) {
+      fetchComments();
+    }
+  }, [open, postId]);
+
+  const handleSubmit = async () => {
+    if (!user || !postId || !newComment.trim()) return;
+
+    setSubmitting(true);
+    try {
+      const { error } = await supabase.from('comments').insert({
+        post_id: postId,
+        user_id: user.id,
+        content: newComment.trim(),
+        parent_id: replyingTo,
+      });
+
+      if (error) throw error;
+      setNewComment('');
+      setReplyingTo(null);
+      fetchComments();
+      toast({ title: 'Comment added!' });
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const topLevelComments = comments.filter((c) => !c.parent_id);
+  const getReplies = (commentId: string) => comments.filter((c) => c.parent_id === commentId);
+
+  const renderComment = (comment: Comment, depth = 0) => (
+    <div key={comment.id} className={`${depth > 0 ? 'ml-8 border-l border-border pl-4' : ''}`}>
+      <div className="py-3">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+            {comment.profile?.avatar_url ? (
+              <img src={comment.profile.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
+            ) : (
+              <span className="text-sm font-bold text-primary">
+                {comment.profile?.display_name?.[0] || '?'}
+              </span>
+            )}
+          </div>
+          <span className="font-semibold text-foreground">{comment.profile?.display_name || 'Anonymous'}</span>
+          <span className="text-muted-foreground text-sm">@{comment.profile?.username || 'unknown'}</span>
+          <span className="text-muted-foreground text-sm">·</span>
+          <span className="text-muted-foreground text-sm">
+            {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
+          </span>
+        </div>
+        <p className="mt-2 text-foreground">{comment.content}</p>
+        {user && (
+          <button
+            onClick={() => setReplyingTo(comment.id)}
+            className="mt-2 text-sm text-primary hover:underline flex items-center gap-1"
+          >
+            <Reply className="w-3 h-3" /> Reply
+          </button>
+        )}
+      </div>
+      {getReplies(comment.id).map((reply) => renderComment(reply, depth + 1))}
+    </div>
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg max-h-[80vh] overflow-hidden flex flex-col">
+        <DialogHeader>
+          <DialogTitle>Comments</DialogTitle>
+        </DialogHeader>
+
+        <div className="flex-1 overflow-y-auto">
+          {loading ? (
+            <div className="flex justify-center py-8">
+              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : comments.length === 0 ? (
+            <p className="text-center py-8 text-muted-foreground">No comments yet. Be the first!</p>
+          ) : (
+            <div className="divide-y divide-border">
+              {topLevelComments.map((comment) => renderComment(comment))}
+            </div>
+          )}
+        </div>
+
+        {user ? (
+          <div className="pt-4 border-t border-border">
+            {replyingTo && (
+              <div className="mb-2 text-sm text-muted-foreground flex items-center gap-2">
+                Replying to comment
+                <button onClick={() => setReplyingTo(null)} className="text-primary hover:underline">
+                  Cancel
+                </button>
+              </div>
+            )}
+            <Textarea
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              placeholder="Write a comment..."
+              className="mb-2"
+            />
+            <Button onClick={handleSubmit} disabled={!newComment.trim() || submitting} className="w-full">
+              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Post Comment'}
+            </Button>
+          </div>
+        ) : (
+          <p className="pt-4 text-center text-muted-foreground border-t border-border">
+            <a href="/auth" className="text-primary hover:underline">Sign in</a> to comment
+          </p>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+export default CommentsDialog;

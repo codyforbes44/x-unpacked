@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { Image, Smile, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useAuth } from '@/hooks/useAuth';
+
+interface EnhancedComposePostProps {
+  onPost: (content: string) => Promise<boolean>;
+}
+
+const MAX_CHARS = 500;
+
+const EnhancedComposePost = ({ onPost }: EnhancedComposePostProps) => {
+  const [content, setContent] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { user } = useAuth();
+
+  const charsRemaining = MAX_CHARS - content.length;
+  const isOverLimit = charsRemaining < 0;
+  const isEmpty = content.trim().length === 0;
+
+  const handlePost = async () => {
+    if (isEmpty || isOverLimit || isSubmitting) return;
+
+    setIsSubmitting(true);
+    const success = await onPost(content);
+    if (success) {
+      setContent('');
+    }
+    setIsSubmitting(false);
+  };
+
+  if (!user) {
+    return (
+      <div className="border-b border-border p-4 text-center text-muted-foreground">
+        <a href="/auth" className="text-primary hover:underline">Sign in</a> to share your thoughts
+      </div>
+    );
+  }
+
+  return (
+    <div className="border-b border-border p-4">
+      <div className="flex gap-3">
+        <div className="flex-shrink-0">
+          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+            <span className="text-lg font-bold text-primary">Y</span>
+          </div>
+        </div>
+
+        <div className="flex-1">
+          <textarea
+            value={content}
+            onChange={(e) => setContent(e.target.value)}
+            placeholder="What's happening?"
+            className="w-full bg-transparent text-xl placeholder:text-muted-foreground resize-none outline-none min-h-[80px]"
+            rows={3}
+          />
+
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+            <div className="flex gap-1">
+              <button className="p-2 rounded-full hover:bg-primary/10 text-primary transition-colors">
+                <Image className="w-5 h-5" />
+              </button>
+              <button className="p-2 rounded-full hover:bg-primary/10 text-primary transition-colors">
+                <Smile className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              {content.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <div
+                    className={`w-6 h-6 rounded-full border-2 flex items-center justify-center text-xs ${
+                      isOverLimit
+                        ? 'border-destructive text-destructive'
+                        : charsRemaining <= 20
+                        ? 'border-yellow-500 text-yellow-500'
+                        : 'border-muted-foreground text-muted-foreground'
+                    }`}
+                  >
+                    {charsRemaining <= 20 && charsRemaining}
+                  </div>
+                  <div className="w-px h-6 bg-border" />
+                </div>
+              )}
+
+              <Button
+                onClick={handlePost}
+                disabled={isEmpty || isOverLimit || isSubmitting}
+                className="rounded-full px-5 font-bold"
+              >
+                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Post'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default EnhancedComposePost;
