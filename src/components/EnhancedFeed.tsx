@@ -4,14 +4,32 @@ import EnhancedComposePost from './EnhancedComposePost';
 import EnhancedPost from './EnhancedPost';
 import CommentsDialog from './CommentsDialog';
 import { usePosts } from '@/hooks/usePosts';
+import { useReposts } from '@/hooks/useReposts';
 import { Loader2 } from 'lucide-react';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const EnhancedFeed = () => {
-  const { posts, loading, createPost, toggleReaction, toggleBookmark } = usePosts();
+  const { posts, loading, createPost, deletePost, toggleReaction, toggleBookmark, toggleRepost } = usePosts();
+  const { quoteRepost } = useReposts();
   const [activeTab, setActiveTab] = useState<'for-you' | 'following'>('for-you');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const isMobile = useIsMobile();
+
+  const handlePostThread = async (threadPosts: string[]) => {
+    let success = true;
+    for (const content of threadPosts) {
+      const result = await createPost(content);
+      if (!result) {
+        success = false;
+        break;
+      }
+    }
+    return success;
+  };
+
+  const handleQuote = async (postId: string, content: string) => {
+    return quoteRepost(postId, content);
+  };
 
   return (
     <>
@@ -53,7 +71,7 @@ const EnhancedFeed = () => {
 
       {/* Compose - Hide on mobile, show FAB instead */}
       <div className={isMobile ? 'hidden' : ''}>
-        <EnhancedComposePost onPost={createPost} />
+        <EnhancedComposePost onPost={createPost} onPostThread={handlePostThread} />
       </div>
 
       {/* Posts */}
@@ -75,6 +93,9 @@ const EnhancedFeed = () => {
               onReact={toggleReaction}
               onBookmark={toggleBookmark}
               onCommentClick={setSelectedPostId}
+              onRepost={toggleRepost}
+              onQuote={handleQuote}
+              onDelete={deletePost}
             />
           ))}
         </div>

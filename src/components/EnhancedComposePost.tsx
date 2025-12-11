@@ -1,33 +1,43 @@
 import { useState } from 'react';
-import { Image, Smile, Loader2 } from 'lucide-react';
+import { Smile, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import AIComposeAssistant from '@/components/AIComposeAssistant';
+import ImageUploadButton from '@/components/ImageUploadButton';
+import ThreadComposer from '@/components/ThreadComposer';
 
 interface EnhancedComposePostProps {
-  onPost: (content: string) => Promise<boolean>;
+  onPost: (content: string, imageUrl?: string) => Promise<boolean>;
+  onPostThread?: (posts: string[]) => Promise<boolean>;
 }
 
 const MAX_CHARS = 500;
 
-const EnhancedComposePost = ({ onPost }: EnhancedComposePostProps) => {
+const EnhancedComposePost = ({ onPost, onPostThread }: EnhancedComposePostProps) => {
   const [content, setContent] = useState('');
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { user } = useAuth();
 
   const charsRemaining = MAX_CHARS - content.length;
   const isOverLimit = charsRemaining < 0;
-  const isEmpty = content.trim().length === 0;
+  const isEmpty = content.trim().length === 0 && !imageUrl;
 
   const handlePost = async () => {
     if (isEmpty || isOverLimit || isSubmitting) return;
 
     setIsSubmitting(true);
-    const success = await onPost(content);
+    const success = await onPost(content, imageUrl || undefined);
     if (success) {
       setContent('');
+      setImageUrl(null);
     }
     setIsSubmitting(false);
+  };
+
+  const handlePostThread = async (posts: string[]) => {
+    if (!onPostThread) return false;
+    return onPostThread(posts);
   };
 
   if (!user) {
@@ -56,11 +66,26 @@ const EnhancedComposePost = ({ onPost }: EnhancedComposePostProps) => {
             rows={3}
           />
 
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
-            <div className="flex gap-1">
-              <button className="p-2 rounded-full hover:bg-primary/10 text-primary transition-colors">
-                <Image className="w-5 h-5" />
+          {/* Image preview */}
+          {imageUrl && (
+            <div className="relative mt-3 rounded-xl overflow-hidden border border-border">
+              <img src={imageUrl} alt="Selected" className="w-full max-h-64 object-cover" />
+              <button
+                onClick={() => setImageUrl(null)}
+                className="absolute top-2 right-2 p-1.5 bg-background/80 hover:bg-background rounded-full transition-colors"
+              >
+                ✕
               </button>
+            </div>
+          )}
+
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-border">
+            <div className="flex gap-1 items-center">
+              <ImageUploadButton
+                onImageSelect={setImageUrl}
+                selectedImage={imageUrl}
+                disabled={isSubmitting}
+              />
               <button className="p-2 rounded-full hover:bg-primary/10 text-primary transition-colors">
                 <Smile className="w-5 h-5" />
               </button>
@@ -69,6 +94,9 @@ const EnhancedComposePost = ({ onPost }: EnhancedComposePostProps) => {
                 onApply={setContent}
                 disabled={isSubmitting}
               />
+              {onPostThread && (
+                <ThreadComposer onPostThread={handlePostThread} disabled={isSubmitting} />
+              )}
             </div>
 
             <div className="flex items-center gap-3">

@@ -25,6 +25,8 @@ export interface PostWithDetails {
   }[];
   comments_count: number;
   bookmarked: boolean;
+  reposted: boolean;
+  reposts_count: number;
 }
 
 export const usePosts = () => {
@@ -44,14 +46,12 @@ export const usePosts = () => {
 
       const postsWithDetails = await Promise.all(
         (postsData || []).map(async (post) => {
-          // Fetch profile separately
           const { data: profileData } = await supabase
             .from('profiles')
             .select('username, display_name, avatar_url')
             .eq('user_id', post.user_id)
             .maybeSingle();
 
-          // Get reactions grouped by type
           const { data: reactionsData } = await supabase
             .from('reactions')
             .select('reaction_type, user_id')
@@ -67,13 +67,29 @@ export const usePosts = () => {
             };
           });
 
-          // Get comments count
           const { count: commentsCount } = await supabase
             .from('comments')
             .select('*', { count: 'exact', head: true })
             .eq('post_id', post.id);
 
-          // Check if bookmarked
+          // Get reposts count
+          const { count: repostsCount } = await supabase
+            .from('reposts')
+            .select('*', { count: 'exact', head: true })
+            .eq('post_id', post.id);
+
+          // Check if user reposted
+          let reposted = false;
+          if (user) {
+            const { data: repostData } = await supabase
+              .from('reposts')
+              .select('id')
+              .eq('post_id', post.id)
+              .eq('user_id', user.id)
+              .maybeSingle();
+            reposted = !!repostData;
+          }
+
           let bookmarked = false;
           if (user) {
             const { data: bookmarkData } = await supabase
@@ -95,6 +111,8 @@ export const usePosts = () => {
             reactions,
             comments_count: commentsCount || 0,
             bookmarked,
+            reposted,
+            reposts_count: repostsCount || 0,
           };
         })
       );
@@ -130,6 +148,25 @@ export const usePosts = () => {
     }
   };
 
+  const deletePost = async (postId: string) => {
+    if (!user) {
+      toast({ title: 'Please sign in', variant: 'destructive' });
+      return false;
+    }
+
+    try {
+      const { error } = await supabase.from('posts').delete().eq('id', postId).eq('user_id', user.id);
+
+      if (error) throw error;
+      toast({ title: 'Post deleted' });
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      return true;
+    } catch (error: any) {
+      toast({ title: 'Error deleting post', description: error.message, variant: 'destructive' });
+      return false;
+    }
+  };
+
   const toggleReaction = async (postId: string, reactionType: ReactionType) => {
     if (!user) {
       toast({ title: 'Please sign in to react', variant: 'destructive' });
@@ -155,7 +192,6 @@ export const usePosts = () => {
         });
       }
 
-      // Optimistic update
       setPosts((prev) =>
         prev.map((p) => {
           if (p.id !== postId) return p;
@@ -200,16 +236,51 @@ export const usePosts = () => {
     }
   };
 
+  const toggleRepost = async (postId: string) => {
+    if (!user) {
+      toast({ title: 'Please sign in to repost', variant: 'destructive' });
+      return false;
+    }
+
+    const post = posts.find((p) => p.id === postId);
+
+    try {
+      if (post?.reposted) {
+        await supabase.from('reposts').delete().eq('post_id', postId).eq('user_id', user.id);
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, reposted: false, reposts_count: p.reposts_count - 1 } : p
+          )
+        );
+        toast({ title: 'Repost removed' });
+      } else {
+        await supabase.from('reposts').insert({ post_id: postId, user_id: user.id });
+        setPosts((prev) =>
+          prev.map((p) =>
+            p.id === postId ? { ...p, reposted: true, reposts_count: p.reposts_count + 1 } : p
+          )
+        );
+        toast({ title: 'Reposted!' });
+      }
+      return true;
+    } catch (error: any) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return false;
+    }
+  };
+
   useEffect(() => {
     fetchPosts();
 
-    // Subscribe to realtime updates
     const channel = supabase
       .channel('posts-channel')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
         fetchPosts();
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, () => {
+        fetchPosts();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'reposts' }, () => {
         fetchPosts();
       })
       .subscribe();
@@ -219,5 +290,14 @@ export const usePosts = () => {
     };
   }, [user]);
 
-  return { posts, loading, createPost, toggleReaction, toggleBookmark, refetch: fetchPosts };
+  return {
+    posts,
+    loading,
+    createPost,
+    deletePost,
+    toggleReaction,
+    toggleBookmark,
+    toggleRepost,
+    refetch: fetchPosts,
+  };
 };
