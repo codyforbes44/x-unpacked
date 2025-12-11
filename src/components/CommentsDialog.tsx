@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
-import { Loader2, Reply } from 'lucide-react';
+import { Loader2, Reply, X } from 'lucide-react';
 
 interface Profile {
   username: string;
@@ -37,6 +39,7 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
   const [submitting, setSubmitting] = useState(false);
   const { user } = useAuth();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
 
   const fetchComments = async () => {
     if (!postId) return;
@@ -108,30 +111,30 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
   const getReplies = (commentId: string) => comments.filter((c) => c.parent_id === commentId);
 
   const renderComment = (comment: Comment, depth = 0) => (
-    <div key={comment.id} className={`${depth > 0 ? 'ml-8 border-l border-border pl-4' : ''}`}>
+    <div key={comment.id} className={`${depth > 0 ? 'ml-6 sm:ml-8 border-l border-border pl-3 sm:pl-4' : ''}`}>
       <div className="py-3">
         <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center">
+          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
             {comment.profile?.avatar_url ? (
               <img src={comment.profile.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
             ) : (
-              <span className="text-sm font-bold text-primary">
+              <span className="text-xs sm:text-sm font-bold text-primary">
                 {comment.profile?.display_name?.[0] || '?'}
               </span>
             )}
           </div>
-          <span className="font-semibold text-foreground">{comment.profile?.display_name || 'Anonymous'}</span>
-          <span className="text-muted-foreground text-sm">@{comment.profile?.username || 'unknown'}</span>
-          <span className="text-muted-foreground text-sm">·</span>
-          <span className="text-muted-foreground text-sm">
+          <span className="font-semibold text-foreground text-sm">{comment.profile?.display_name || 'Anonymous'}</span>
+          <span className="text-muted-foreground text-xs sm:text-sm">@{comment.profile?.username || 'unknown'}</span>
+          <span className="text-muted-foreground text-xs">·</span>
+          <span className="text-muted-foreground text-xs">
             {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
           </span>
         </div>
-        <p className="mt-2 text-foreground">{comment.content}</p>
+        <p className="mt-1.5 sm:mt-2 text-foreground text-sm">{comment.content}</p>
         {user && (
           <button
             onClick={() => setReplyingTo(comment.id)}
-            className="mt-2 text-sm text-primary hover:underline flex items-center gap-1"
+            className="mt-2 text-xs sm:text-sm text-primary hover:underline active:opacity-70 flex items-center gap-1"
           >
             <Reply className="w-3 h-3" /> Reply
           </button>
@@ -141,52 +144,81 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
     </div>
   );
 
-  return (
-    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-w-lg max-h-[80vh] overflow-hidden flex flex-col">
-        <DialogHeader>
-          <DialogTitle>Comments</DialogTitle>
-        </DialogHeader>
+  const CommentsContent = () => (
+    <div className="flex flex-col h-full max-h-[80vh] sm:max-h-[70vh]">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6">
+        {loading ? (
+          <div className="flex justify-center py-8">
+            <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+          </div>
+        ) : comments.length === 0 ? (
+          <p className="text-center py-8 text-muted-foreground">No comments yet. Be the first!</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {topLevelComments.map((comment) => renderComment(comment))}
+          </div>
+        )}
+      </div>
 
-        <div className="flex-1 overflow-y-auto">
-          {loading ? (
-            <div className="flex justify-center py-8">
-              <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
-            </div>
-          ) : comments.length === 0 ? (
-            <p className="text-center py-8 text-muted-foreground">No comments yet. Be the first!</p>
-          ) : (
-            <div className="divide-y divide-border">
-              {topLevelComments.map((comment) => renderComment(comment))}
+      {user ? (
+        <div className="p-4 border-t border-border bg-background sticky bottom-0">
+          {replyingTo && (
+            <div className="mb-2 text-sm text-muted-foreground flex items-center gap-2">
+              Replying to comment
+              <button onClick={() => setReplyingTo(null)} className="text-primary hover:underline">
+                Cancel
+              </button>
             </div>
           )}
+          <Textarea
+            value={newComment}
+            onChange={(e) => setNewComment(e.target.value)}
+            placeholder="Write a comment..."
+            className="mb-2 min-h-[80px] text-base"
+          />
+          <Button 
+            onClick={handleSubmit} 
+            disabled={!newComment.trim() || submitting} 
+            className="w-full h-11"
+          >
+            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Post Comment'}
+          </Button>
         </div>
+      ) : (
+        <p className="p-4 text-center text-muted-foreground border-t border-border">
+          <a href="/auth" className="text-primary hover:underline">Sign in</a> to comment
+        </p>
+      )}
+    </div>
+  );
 
-        {user ? (
-          <div className="pt-4 border-t border-border">
-            {replyingTo && (
-              <div className="mb-2 text-sm text-muted-foreground flex items-center gap-2">
-                Replying to comment
-                <button onClick={() => setReplyingTo(null)} className="text-primary hover:underline">
-                  Cancel
-                </button>
-              </div>
-            )}
-            <Textarea
-              value={newComment}
-              onChange={(e) => setNewComment(e.target.value)}
-              placeholder="Write a comment..."
-              className="mb-2"
-            />
-            <Button onClick={handleSubmit} disabled={!newComment.trim() || submitting} className="w-full">
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Post Comment'}
-            </Button>
-          </div>
-        ) : (
-          <p className="pt-4 text-center text-muted-foreground border-t border-border">
-            <a href="/auth" className="text-primary hover:underline">Sign in</a> to comment
-          </p>
-        )}
+  // Mobile: Use Drawer
+  if (isMobile) {
+    return (
+      <Drawer open={open} onOpenChange={(o) => !o && onClose()}>
+        <DrawerContent className="max-h-[90vh]">
+          <DrawerHeader className="border-b border-border">
+            <div className="flex items-center justify-between">
+              <DrawerTitle>Comments</DrawerTitle>
+              <Button variant="ghost" size="icon" onClick={onClose} className="rounded-full">
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+          </DrawerHeader>
+          <CommentsContent />
+        </DrawerContent>
+      </Drawer>
+    );
+  }
+
+  // Desktop: Use Dialog
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-w-lg p-0 overflow-hidden">
+        <DialogHeader className="p-4 sm:p-6 pb-0">
+          <DialogTitle>Comments</DialogTitle>
+        </DialogHeader>
+        <CommentsContent />
       </DialogContent>
     </Dialog>
   );

@@ -1,41 +1,69 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import EnhancedSidebar from '@/components/EnhancedSidebar';
-import { Bookmark } from 'lucide-react';
+import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import { useBookmarks } from '@/hooks/useBookmarks';
+import EnhancedPost from '@/components/EnhancedPost';
+import { usePosts } from '@/hooks/usePosts';
+import { Bookmark, Loader2 } from 'lucide-react';
 
 const Bookmarks = () => {
-  const { user, loading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { posts, loading: bookmarksLoading, refetch } = useBookmarks();
+  const { toggleReaction, toggleBookmark } = usePosts();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!authLoading && !user) {
       navigate('/auth');
     }
-  }, [user, loading, navigate]);
+  }, [user, authLoading, navigate]);
 
-  if (loading) {
-    return <div className="min-h-screen bg-background flex items-center justify-center">Loading...</div>;
+  const handleBookmark = async (postId: string) => {
+    await toggleBookmark(postId);
+    refetch();
+  };
+
+  if (authLoading || bookmarksLoading) {
+    return (
+      <ResponsiveLayout title="Bookmarks">
+        <div className="flex justify-center py-12">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </ResponsiveLayout>
+    );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto flex">
-        <EnhancedSidebar />
-        
-        <main className="flex-1 border-x border-border min-h-screen max-w-2xl">
-          <div className="sticky top-0 bg-background/80 backdrop-blur-md z-10 p-4 border-b border-border">
-            <h1 className="text-xl font-bold">Bookmarks</h1>
-          </div>
-          
-          <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
-            <Bookmark className="w-12 h-12 text-muted-foreground mb-4" />
-            <h2 className="text-xl font-bold mb-2">Save posts for later</h2>
-            <p className="text-muted-foreground">Bookmark posts to easily find them again.</p>
-          </div>
-        </main>
+    <ResponsiveLayout title="Bookmarks">
+      {/* Desktop Header */}
+      <div className="hidden md:block sticky top-0 bg-background/80 backdrop-blur-md z-10 p-4 border-b border-border">
+        <h1 className="text-xl font-bold">Bookmarks</h1>
+        <p className="text-sm text-muted-foreground">@{user?.email?.split('@')[0]}</p>
       </div>
-    </div>
+
+      {posts.length === 0 ? (
+        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+          <Bookmark className="w-12 h-12 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-bold mb-2">Save posts for later</h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-xs">
+            Bookmark posts to easily find them again in the future.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-border">
+          {posts.map((post) => (
+            <EnhancedPost
+              key={post.id}
+              post={post}
+              onReact={(postId, type) => toggleReaction(postId, type)}
+              onBookmark={handleBookmark}
+              onCommentClick={() => {}}
+            />
+          ))}
+        </div>
+      )}
+    </ResponsiveLayout>
   );
 };
 

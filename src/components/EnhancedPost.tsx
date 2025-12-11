@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles } from 'lucide-react';
 import { PostWithDetails } from '@/hooks/usePosts';
 import { formatDistanceToNow } from 'date-fns';
@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAIReply } from '@/hooks/useAI';
 import AIReplySuggestions from '@/components/AIReplySuggestions';
 import { toast } from '@/hooks/use-toast';
+import { useIsMobile } from '@/hooks/use-mobile';
 
 type ReactionType = 'love' | 'funny' | 'insightful' | 'fire' | 'sad';
 
@@ -34,6 +35,9 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
   const [showReactions, setShowReactions] = useState(false);
   const [showAIReply, setShowAIReply] = useState(false);
   const { suggestions, getSuggestions, clearSuggestions, loading: aiLoading } = useAIReply();
+  const isMobile = useIsMobile();
+  const longPressTimer = useRef<NodeJS.Timeout | null>(null);
+  const isLongPress = useRef(false);
 
   const totalReactions = post.reactions.reduce((sum, r) => sum + r.count, 0);
   const primaryReaction = post.reactions.find((r) => r.user_reacted) || post.reactions.find((r) => r.count > 0);
@@ -55,16 +59,45 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
     clearSuggestions();
   };
 
+  // Long press handlers for mobile
+  const handleTouchStart = () => {
+    if (!isMobile) return;
+    isLongPress.current = false;
+    longPressTimer.current = setTimeout(() => {
+      isLongPress.current = true;
+      setShowReactions(true);
+    }, 500);
+  };
+
+  const handleTouchEnd = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+    }
+    if (!isLongPress.current && isMobile && !showReactions) {
+      // Short tap - toggle primary reaction
+      if (primaryReaction) {
+        onReact(post.id, primaryReaction.reaction_type);
+      } else {
+        onReact(post.id, 'love');
+      }
+    }
+  };
+
+  const handleReactionSelect = (type: ReactionType) => {
+    onReact(post.id, type);
+    setShowReactions(false);
+  };
+
   return (
-    <article className="border-b border-border p-4 hover:bg-muted/30 transition-colors">
-      <div className="flex gap-3">
+    <article className="border-b border-border p-3 sm:p-4 hover:bg-muted/30 active:bg-muted/50 transition-colors">
+      <div className="flex gap-2.5 sm:gap-3">
         {/* Avatar */}
         <div className="flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
+          <div className="w-10 h-10 sm:w-10 sm:h-10 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
             {post.profile?.avatar_url ? (
               <img src={post.profile.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
-              <span className="text-lg font-bold text-primary">
+              <span className="text-base sm:text-lg font-bold text-primary">
                 {post.profile?.display_name?.[0] || post.profile?.username?.[0] || '?'}
               </span>
             )}
@@ -74,85 +107,111 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="font-bold text-foreground hover:underline cursor-pointer">
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <span className="font-bold text-foreground hover:underline cursor-pointer text-sm sm:text-base truncate max-w-[120px] sm:max-w-none">
               {post.profile?.display_name || 'Anonymous'}
             </span>
-            <span className="text-muted-foreground">@{post.profile?.username || 'unknown'}</span>
+            <span className="text-muted-foreground text-sm truncate max-w-[100px] sm:max-w-none">
+              @{post.profile?.username || 'unknown'}
+            </span>
             <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground text-sm">
+            <span className="text-muted-foreground text-xs sm:text-sm flex-shrink-0">
               {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
             </span>
           </div>
 
           {/* Post content */}
-          <p className="mt-2 text-foreground whitespace-pre-wrap break-words">{post.content}</p>
+          <p className="mt-1.5 sm:mt-2 text-foreground whitespace-pre-wrap break-words text-sm sm:text-base">
+            {post.content}
+          </p>
 
           {/* Image */}
           {post.image_url && (
-            <div className="mt-3 rounded-2xl overflow-hidden border border-border">
-              <img src={post.image_url} alt="" className="w-full max-h-96 object-cover" />
+            <div className="mt-2 sm:mt-3 rounded-xl sm:rounded-2xl overflow-hidden border border-border">
+              <img src={post.image_url} alt="" className="w-full max-h-72 sm:max-h-96 object-cover" />
             </div>
           )}
 
           {/* Actions */}
-          <div className="flex items-center justify-between mt-3 max-w-md">
+          <div className="flex items-center justify-between mt-2 sm:mt-3 max-w-md">
             {/* Comments */}
             <button
               onClick={() => onCommentClick(post.id)}
-              className="flex items-center gap-1.5 text-muted-foreground hover:text-primary transition-colors group"
+              className="flex items-center gap-1 sm:gap-1.5 text-muted-foreground hover:text-primary active:scale-95 transition-all group"
             >
-              <div className="p-2 rounded-full group-hover:bg-primary/10 transition-colors">
-                <MessageCircle className="w-4 h-4" />
+              <div className="p-2 sm:p-2 rounded-full group-hover:bg-primary/10 transition-colors">
+                <MessageCircle className="w-4 h-4 sm:w-4 sm:h-4" />
               </div>
-              {post.comments_count > 0 && <span className="text-sm">{formatNumber(post.comments_count)}</span>}
+              {post.comments_count > 0 && <span className="text-xs sm:text-sm">{formatNumber(post.comments_count)}</span>}
             </button>
 
             {/* Reactions */}
             <div
               className="relative"
-              onMouseEnter={() => setShowReactions(true)}
-              onMouseLeave={() => setShowReactions(false)}
+              onMouseEnter={() => !isMobile && setShowReactions(true)}
+              onMouseLeave={() => !isMobile && setShowReactions(false)}
             >
               <button
-                onClick={() => primaryReaction && onReact(post.id, primaryReaction.reaction_type)}
+                onTouchStart={handleTouchStart}
+                onTouchEnd={handleTouchEnd}
+                onClick={() => {
+                  if (!isMobile) {
+                    if (primaryReaction) {
+                      onReact(post.id, primaryReaction.reaction_type);
+                    } else {
+                      onReact(post.id, 'love');
+                    }
+                  }
+                }}
                 className={cn(
-                  'flex items-center gap-1.5 transition-colors group',
+                  'flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95 group',
                   primaryReaction?.user_reacted ? reactionConfig[primaryReaction.reaction_type].activeColor : 'text-muted-foreground hover:text-red-500'
                 )}
               >
-                <div className="p-2 rounded-full group-hover:bg-red-500/10 transition-colors">
-                  <Heart className={cn('w-4 h-4', primaryReaction?.user_reacted && 'fill-current')} />
+                <div className="p-2 sm:p-2 rounded-full group-hover:bg-red-500/10 transition-colors">
+                  <Heart className={cn('w-4 h-4 sm:w-4 sm:h-4', primaryReaction?.user_reacted && 'fill-current')} />
                 </div>
-                {totalReactions > 0 && <span className="text-sm">{formatNumber(totalReactions)}</span>}
+                {totalReactions > 0 && <span className="text-xs sm:text-sm">{formatNumber(totalReactions)}</span>}
               </button>
 
               {/* Reaction picker */}
               {showReactions && (
-                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-card border border-border rounded-full px-2 py-1 flex gap-1 shadow-xl animate-scale-in z-10">
-                  {(Object.entries(reactionConfig) as [ReactionType, typeof reactionConfig[ReactionType]][]).map(
-                    ([type, config]) => {
-                      const reaction = post.reactions.find((r) => r.reaction_type === type);
-                      const Icon = config.icon;
-                      return (
-                        <button
-                          key={type}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onReact(post.id, type);
-                          }}
-                          className={cn(
-                            'p-2 rounded-full hover:bg-muted transition-all hover:scale-125',
-                            reaction?.user_reacted && config.activeColor
-                          )}
-                          title={config.label}
-                        >
-                          <Icon className={cn('w-5 h-5', reaction?.user_reacted && 'fill-current')} />
-                        </button>
-                      );
-                    }
+                <>
+                  {/* Backdrop for mobile */}
+                  {isMobile && (
+                    <div 
+                      className="fixed inset-0 z-40" 
+                      onClick={() => setShowReactions(false)}
+                    />
                   )}
-                </div>
+                  <div className={cn(
+                    "absolute bottom-full left-1/2 -translate-x-1/2 mb-2 bg-card border border-border rounded-full px-2 py-1.5 flex gap-0.5 sm:gap-1 shadow-xl animate-scale-in z-50",
+                    isMobile && "fixed bottom-20 left-1/2 mb-0 px-3 py-2"
+                  )}>
+                    {(Object.entries(reactionConfig) as [ReactionType, typeof reactionConfig[ReactionType]][]).map(
+                      ([type, config]) => {
+                        const reaction = post.reactions.find((r) => r.reaction_type === type);
+                        const Icon = config.icon;
+                        return (
+                          <button
+                            key={type}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleReactionSelect(type);
+                            }}
+                            className={cn(
+                              'p-2 sm:p-2 rounded-full hover:bg-muted active:scale-110 transition-all',
+                              reaction?.user_reacted && config.activeColor
+                            )}
+                            title={config.label}
+                          >
+                            <Icon className={cn('w-5 h-5 sm:w-5 sm:h-5', reaction?.user_reacted && 'fill-current')} />
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </>
               )}
             </div>
 
@@ -160,12 +219,12 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
             <button
               onClick={handleAIReply}
               className={cn(
-                'flex items-center gap-1.5 transition-colors group',
+                'flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95 group',
                 showAIReply ? 'text-primary' : 'text-muted-foreground hover:text-primary'
               )}
             >
-              <div className="p-2 rounded-full group-hover:bg-primary/10 transition-colors">
-                <Sparkles className="w-4 h-4" />
+              <div className="p-2 sm:p-2 rounded-full group-hover:bg-primary/10 transition-colors">
+                <Sparkles className="w-4 h-4 sm:w-4 sm:h-4" />
               </div>
             </button>
 
@@ -173,19 +232,19 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
             <button
               onClick={() => onBookmark(post.id)}
               className={cn(
-                'flex items-center gap-1.5 transition-colors group',
+                'flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95 group',
                 post.bookmarked ? 'text-primary' : 'text-muted-foreground hover:text-primary'
               )}
             >
-              <div className="p-2 rounded-full group-hover:bg-primary/10 transition-colors">
-                <Bookmark className={cn('w-4 h-4', post.bookmarked && 'fill-current')} />
+              <div className="p-2 sm:p-2 rounded-full group-hover:bg-primary/10 transition-colors">
+                <Bookmark className={cn('w-4 h-4 sm:w-4 sm:h-4', post.bookmarked && 'fill-current')} />
               </div>
             </button>
 
             {/* Share */}
-            <button className="flex items-center gap-1.5 text-muted-foreground hover:text-primary transition-colors group">
-              <div className="p-2 rounded-full group-hover:bg-primary/10 transition-colors">
-                <Share className="w-4 h-4" />
+            <button className="flex items-center gap-1 sm:gap-1.5 text-muted-foreground hover:text-primary active:scale-95 transition-all group">
+              <div className="p-2 sm:p-2 rounded-full group-hover:bg-primary/10 transition-colors">
+                <Share className="w-4 h-4 sm:w-4 sm:h-4" />
               </div>
             </button>
           </div>
