@@ -1,13 +1,33 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import Sidebar from "@/components/Sidebar";
+import Feed from "@/components/Feed";
+import RightSidebar from "@/components/RightSidebar";
+import { Helmet } from "react-helmet";
 
 const Index = () => {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="text-center">
-        <h1 className="mb-4 text-4xl font-bold">Welcome to Your Blank App</h1>
-        <p className="text-xl text-muted-foreground">Start building your amazing project here!</p>
+    <>
+      <Helmet>
+        <title>Home / X</title>
+        <meta name="description" content="See what's happening in the world right now." />
+      </Helmet>
+      
+      <div className="min-h-screen bg-background">
+        <div className="flex justify-center">
+          {/* Left Sidebar */}
+          <div className="w-[275px] hidden lg:block" />
+          <Sidebar />
+
+          {/* Main Feed */}
+          <div className="w-full max-w-[600px]">
+            <Feed />
+          </div>
+
+          {/* Right Sidebar */}
+          <div className="w-[350px] hidden xl:block" />
+          <RightSidebar />
+        </div>
       </div>
-    </div>
+    </>
   );
 };
 
