@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
@@ -12,11 +11,23 @@ const Notifications = () => {
   const navigate = useNavigate();
   const { notifications, loading, markAllAsRead, markAsRead, deleteNotification, unreadCount } = useNotifications();
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate]);
+  // Show sign-in prompt for visitors
+  if (!authLoading && !user) {
+    return (
+      <ResponsiveLayout title="Notifications">
+        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+          <Bell className="w-12 h-12 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-bold mb-2">Stay in the loop</h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
+            Sign in to see when others interact with your posts.
+          </p>
+          <Button onClick={() => navigate('/auth')} className="rounded-full">
+            Sign in
+          </Button>
+        </div>
+      </ResponsiveLayout>
+    );
+  }
 
   if (authLoading || loading) {
     return (

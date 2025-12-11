@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef } from 'react';
 import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles, Repeat2, Trash2, MoreHorizontal } from 'lucide-react';
 import { PostWithDetails } from '@/hooks/usePosts';
 import { formatDistanceToNow } from 'date-fns';
@@ -16,6 +16,7 @@ import { ViewsCounter } from '@/components/ViewsCounter';
 import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthPrompt } from '@/hooks/useAuthPrompt';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 type ReactionType = 'love' | 'funny' | 'insightful' | 'fire' | 'sad';
@@ -62,6 +63,7 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
   const { suggestions, getSuggestions, clearSuggestions, loading: aiLoading } = useAIReply();
   const isMobile = useIsMobile();
   const { user } = useAuth();
+  const { promptAuth, AuthModal } = useAuthPrompt();
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   const isLongPress = useRef(false);
 
@@ -112,6 +114,30 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
     setShowDeleteDialog(false);
   };
 
+  const handleReactClick = (type: ReactionType) => {
+    if (!user) {
+      promptAuth('react to posts');
+      return;
+    }
+    onReact(post.id, type);
+  };
+
+  const handleBookmarkClick = () => {
+    if (!user) {
+      promptAuth('bookmark posts');
+      return;
+    }
+    onBookmark(post.id);
+  };
+
+  const handleRepostClick = () => {
+    if (!user) {
+      promptAuth('repost');
+      return;
+    }
+    setShowRepostModal(true);
+  };
+
   const handleTouchStart = () => {
     if (!isMobile) return;
     isLongPress.current = false;
@@ -127,15 +153,15 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
     }
     if (!isLongPress.current && isMobile && !showReactions) {
       if (primaryReaction) {
-        onReact(post.id, primaryReaction.reaction_type);
+        handleReactClick(primaryReaction.reaction_type);
       } else {
-        onReact(post.id, 'love');
+        handleReactClick('love');
       }
     }
   };
 
   const handleReactionSelect = (type: ReactionType) => {
-    onReact(post.id, type);
+    handleReactClick(type);
     setShowReactions(false);
   };
 
@@ -247,7 +273,7 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
 
             {/* Repost */}
             <button
-              onClick={() => setShowRepostModal(true)}
+              onClick={handleRepostClick}
               className={cn(
                 'flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95 group',
                 post.reposted ? 'text-green-500' : 'text-muted-foreground hover:text-green-500'
@@ -271,9 +297,9 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
                 onClick={() => {
                   if (!isMobile) {
                     if (primaryReaction) {
-                      onReact(post.id, primaryReaction.reaction_type);
+                      handleReactClick(primaryReaction.reaction_type);
                     } else {
-                      onReact(post.id, 'love');
+                      handleReactClick('love');
                     }
                   }
                 }}
@@ -343,7 +369,7 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
 
             {/* Bookmark */}
             <button
-              onClick={() => onBookmark(post.id)}
+              onClick={handleBookmarkClick}
               className={cn(
                 'flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95 group',
                 post.bookmarked ? 'text-primary' : 'text-muted-foreground hover:text-primary'
@@ -390,6 +416,8 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
         onConfirm={handleDelete}
         loading={deleteLoading}
       />
+
+      <AuthModal />
     </article>
   );
 };

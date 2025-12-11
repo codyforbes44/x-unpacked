@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useFollow } from '@/hooks/useFollow';
+import { useAuthPrompt } from '@/hooks/useAuthPrompt';
 import { Loader2 } from 'lucide-react';
 
 interface FollowButtonProps {
@@ -14,8 +15,9 @@ const FollowButton = ({ userId, isFollowing: initialIsFollowing, onFollowChange,
   const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
   const [isHovering, setIsHovering] = useState(false);
   const { follow, unfollow, loading } = useFollow();
+  const { requireAuth, AuthModal, isAuthenticated } = useAuthPrompt();
 
-  const handleClick = async () => {
+  const handleClick = requireAuth(async () => {
     if (isFollowing) {
       const { error } = await unfollow(userId);
       if (!error) {
@@ -29,7 +31,7 @@ const FollowButton = ({ userId, isFollowing: initialIsFollowing, onFollowChange,
         onFollowChange?.(true);
       }
     }
-  };
+  }, 'follow this user');
 
   if (loading) {
     return (
@@ -39,24 +41,30 @@ const FollowButton = ({ userId, isFollowing: initialIsFollowing, onFollowChange,
     );
   }
 
-  if (isFollowing) {
+  if (isFollowing && isAuthenticated) {
     return (
-      <Button
-        variant={isHovering ? "destructive" : "outline"}
-        className={className}
-        onClick={handleClick}
-        onMouseEnter={() => setIsHovering(true)}
-        onMouseLeave={() => setIsHovering(false)}
-      >
-        {isHovering ? 'Unfollow' : 'Following'}
-      </Button>
+      <>
+        <Button
+          variant={isHovering ? "destructive" : "outline"}
+          className={className}
+          onClick={handleClick}
+          onMouseEnter={() => setIsHovering(true)}
+          onMouseLeave={() => setIsHovering(false)}
+        >
+          {isHovering ? 'Unfollow' : 'Following'}
+        </Button>
+        <AuthModal />
+      </>
     );
   }
 
   return (
-    <Button onClick={handleClick} className={className}>
-      Follow
-    </Button>
+    <>
+      <Button onClick={handleClick} className={className}>
+        Follow
+      </Button>
+      <AuthModal />
+    </>
   );
 };
 

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
@@ -25,11 +25,21 @@ const Profile = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
-  useEffect(() => {
-    if (!authLoading && !user && !userId) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate, userId]);
+  // Show empty state if no userId provided and user not logged in
+  if (!authLoading && !user && !userId) {
+    return (
+      <ResponsiveLayout showBackButton title="Profile" showRightSidebar={false}>
+        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+          <User className="w-16 h-16 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-bold mb-2">View your profile</h2>
+          <p className="text-muted-foreground mb-4">Sign in to see your profile and posts.</p>
+          <Button onClick={() => navigate('/auth')} className="rounded-full">
+            Sign in
+          </Button>
+        </div>
+      </ResponsiveLayout>
+    );
+  }
 
   if (authLoading || loading) {
     return (
