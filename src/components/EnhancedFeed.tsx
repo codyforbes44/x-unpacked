@@ -3,6 +3,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import EnhancedComposePost from './EnhancedComposePost';
 import EnhancedPost from './EnhancedPost';
 import CommentsDialog from './CommentsDialog';
+import { StoriesBar } from './StoriesBar';
 import { usePosts } from '@/hooks/usePosts';
 import { useReposts } from '@/hooks/useReposts';
 import { Loader2 } from 'lucide-react';
@@ -33,6 +34,9 @@ const EnhancedFeed = () => {
 
   return (
     <>
+      {/* Stories Bar */}
+      <StoriesBar />
+
       {/* Header - Hidden on mobile (uses MobileHeader instead) */}
       <header className={`sticky top-0 z-10 bg-background/80 backdrop-blur-md border-b border-border ${isMobile ? '' : ''}`}>
         {!isMobile && (

@@ -40,12 +40,24 @@ export const useStories = () => {
     try {
       const { data: storiesData, error } = await supabase
         .from('stories')
-        .select(`
-          *,
-          profiles!stories_user_id_fkey (username, display_name, avatar_url)
-        `)
+        .select('*')
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      // Get profile data for story owners
+      const userIds = [...new Set(storiesData?.map(s => s.user_id) || [])];
+      let profileMap = new Map<string, any>();
+      
+      if (userIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, username, display_name, avatar_url')
+          .in('user_id', userIds);
+        
+        profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+      }
 
       if (error) throw error;
 
@@ -64,10 +76,12 @@ export const useStories = () => {
       
       storiesData?.forEach((story: any) => {
         const userId = story.user_id;
+        const profile = profileMap.get(userId);
+        
         if (!grouped[userId]) {
           grouped[userId] = {
             user_id: userId,
-            profile: story.profiles || {
+            profile: profile || {
               username: 'unknown',
               display_name: 'Unknown',
               avatar_url: null,
@@ -79,7 +93,7 @@ export const useStories = () => {
         
         const storyWithView = {
           ...story,
-          profile: story.profiles,
+          profile: profile || grouped[userId].profile,
           viewed: viewedStoryIds.includes(story.id),
         };
         

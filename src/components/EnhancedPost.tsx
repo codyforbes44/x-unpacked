@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles, Repeat2, Trash2, MoreHorizontal } from 'lucide-react';
 import { PostWithDetails } from '@/hooks/usePosts';
 import { formatDistanceToNow } from 'date-fns';
@@ -7,6 +7,12 @@ import { useAIReply } from '@/hooks/useAI';
 import AIReplySuggestions from '@/components/AIReplySuggestions';
 import RepostModal from '@/components/RepostModal';
 import DeletePostDialog from '@/components/DeletePostDialog';
+import { TranslateButton } from '@/components/TranslateButton';
+import { LinkPreview } from '@/components/LinkPreview';
+import { PollDisplay } from '@/components/PollDisplay';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { SummarizeButton } from '@/components/SummarizeButton';
+import { ViewsCounter } from '@/components/ViewsCounter';
 import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useAuth } from '@/hooks/useAuth';
@@ -15,7 +21,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 type ReactionType = 'love' | 'funny' | 'insightful' | 'fire' | 'sad';
 
 interface EnhancedPostProps {
-  post: PostWithDetails;
+  post: PostWithDetails & { is_verified?: boolean; has_poll?: boolean };
   onReact: (postId: string, reactionType: ReactionType) => void;
   onBookmark: (postId: string) => void;
   onCommentClick: (postId: string) => void;
@@ -38,6 +44,13 @@ const formatNumber = (num: number): string => {
   return num.toString();
 };
 
+// Extract URLs from content
+const URL_REGEX = /(https?:\/\/[^\s]+)/g;
+const extractFirstUrl = (text: string): string | null => {
+  const matches = text.match(URL_REGEX);
+  return matches?.[0] || null;
+};
+
 const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQuote, onDelete }: EnhancedPostProps) => {
   const [showReactions, setShowReactions] = useState(false);
   const [showAIReply, setShowAIReply] = useState(false);
@@ -45,6 +58,7 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [repostLoading, setRepostLoading] = useState(false);
+  const [translatedContent, setTranslatedContent] = useState<string | null>(null);
   const { suggestions, getSuggestions, clearSuggestions, loading: aiLoading } = useAIReply();
   const isMobile = useIsMobile();
   const { user } = useAuth();
@@ -54,6 +68,8 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
   const isOwnPost = user?.id === post.user_id;
   const totalReactions = post.reactions.reduce((sum, r) => sum + r.count, 0);
   const primaryReaction = post.reactions.find((r) => r.user_reacted) || post.reactions.find((r) => r.count > 0);
+  const firstUrl = extractFirstUrl(post.content);
+  const isVerified = (post as any).profile?.is_verified || false;
 
   const handleAIReply = async () => {
     if (showAIReply) {
@@ -123,6 +139,8 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
     setShowReactions(false);
   };
 
+  const displayContent = translatedContent || post.content;
+
   return (
     <article className="border-b border-border p-3 sm:p-4 hover:bg-muted/30 active:bg-muted/50 transition-colors">
       <div className="flex gap-2.5 sm:gap-3">
@@ -144,8 +162,9 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
           {/* Header */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
-              <span className="font-bold text-foreground hover:underline cursor-pointer text-sm sm:text-base truncate max-w-[120px] sm:max-w-none">
+              <span className="font-bold text-foreground hover:underline cursor-pointer text-sm sm:text-base truncate max-w-[120px] sm:max-w-none flex items-center gap-1">
                 {post.profile?.display_name || 'Anonymous'}
+                {isVerified && <VerifiedBadge size="sm" />}
               </span>
               <span className="text-muted-foreground text-sm truncate max-w-[100px] sm:max-w-none">
                 @{post.profile?.username || 'unknown'}
@@ -179,8 +198,19 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
 
           {/* Post content */}
           <p className="mt-1.5 sm:mt-2 text-foreground whitespace-pre-wrap break-words text-sm sm:text-base">
-            {post.content}
+            {displayContent}
           </p>
+
+          {/* Translation & Summarize buttons */}
+          <div className="flex items-center gap-2 mt-1">
+            <TranslateButton
+              text={post.content}
+              onTranslate={setTranslatedContent}
+              onClear={() => setTranslatedContent(null)}
+              isTranslated={!!translatedContent}
+            />
+            <SummarizeButton content={post.content} />
+          </div>
 
           {/* Image */}
           {post.image_url && (
@@ -188,6 +218,19 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQ
               <img src={post.image_url} alt="" className="w-full max-h-72 sm:max-h-96 object-cover" />
             </div>
           )}
+
+          {/* Link Preview */}
+          {firstUrl && !post.image_url && (
+            <LinkPreview url={firstUrl} />
+          )}
+
+          {/* Poll Display */}
+          <PollDisplay postId={post.id} />
+
+          {/* Views Counter */}
+          <div className="mt-2">
+            <ViewsCounter postId={post.id} initialViews={(post as any).views_count || 0} />
+          </div>
 
           {/* Actions */}
           <div className="flex items-center justify-between mt-2 sm:mt-3 max-w-md">

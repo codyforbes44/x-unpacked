@@ -12,6 +12,7 @@ import Messages from "./pages/Messages";
 import Bookmarks from "./pages/Bookmarks";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
+import ScheduledPosts from "./pages/ScheduledPosts";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,7 +32,9 @@ const App = () => (
             <Route path="/messages" element={<Messages />} />
             <Route path="/bookmarks" element={<Bookmarks />} />
             <Route path="/profile" element={<Profile />} />
+            <Route path="/profile/:username" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/scheduled" element={<ScheduledPosts />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

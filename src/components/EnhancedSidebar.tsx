@@ -1,4 +1,4 @@
-import { Home, Search, Bell, Mail, Bookmark, User, Settings, LogOut, LogIn } from 'lucide-react';
+import { Home, Search, Bell, Mail, Bookmark, User, Settings, LogOut, LogIn, Calendar } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ const EnhancedSidebar = () => {
     { icon: Bell, label: 'Notifications', href: '/notifications' },
     { icon: Mail, label: 'Messages', href: '/messages' },
     { icon: Bookmark, label: 'Bookmarks', href: '/bookmarks' },
+    { icon: Calendar, label: 'Scheduled', href: '/scheduled' },
     { icon: User, label: 'Profile', href: '/profile' },
     { icon: Settings, label: 'Settings', href: '/settings' },
   ];

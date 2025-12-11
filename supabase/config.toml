@@ -11,3 +11,18 @@ verify_jwt = false
 
 [functions.ai-thread]
 verify_jwt = false
+
+[functions.ai-translate]
+verify_jwt = false
+
+[functions.ai-summarize]
+verify_jwt = false
+
+[functions.ai-moderate]
+verify_jwt = false
+
+[functions.link-preview]
+verify_jwt = false
+
+[functions.publish-scheduled]
+verify_jwt = false
