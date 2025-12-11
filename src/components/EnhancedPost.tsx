@@ -1,12 +1,16 @@
 import { useState, useRef } from 'react';
-import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles } from 'lucide-react';
+import { Heart, MessageCircle, Bookmark, Share, Flame, Lightbulb, Laugh, Frown, Sparkles, Repeat2, Trash2, MoreHorizontal } from 'lucide-react';
 import { PostWithDetails } from '@/hooks/usePosts';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useAIReply } from '@/hooks/useAI';
 import AIReplySuggestions from '@/components/AIReplySuggestions';
+import RepostModal from '@/components/RepostModal';
+import DeletePostDialog from '@/components/DeletePostDialog';
 import { toast } from '@/hooks/use-toast';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useAuth } from '@/hooks/useAuth';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 type ReactionType = 'love' | 'funny' | 'insightful' | 'fire' | 'sad';
 
@@ -15,6 +19,9 @@ interface EnhancedPostProps {
   onReact: (postId: string, reactionType: ReactionType) => void;
   onBookmark: (postId: string) => void;
   onCommentClick: (postId: string) => void;
+  onRepost?: (postId: string) => Promise<boolean>;
+  onQuote?: (postId: string, content: string) => Promise<boolean>;
+  onDelete?: (postId: string) => Promise<boolean>;
 }
 
 const reactionConfig: Record<ReactionType, { icon: typeof Heart; label: string; activeColor: string }> = {
@@ -31,14 +38,20 @@ const formatNumber = (num: number): string => {
   return num.toString();
 };
 
-const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPostProps) => {
+const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick, onRepost, onQuote, onDelete }: EnhancedPostProps) => {
   const [showReactions, setShowReactions] = useState(false);
   const [showAIReply, setShowAIReply] = useState(false);
+  const [showRepostModal, setShowRepostModal] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [repostLoading, setRepostLoading] = useState(false);
   const { suggestions, getSuggestions, clearSuggestions, loading: aiLoading } = useAIReply();
   const isMobile = useIsMobile();
+  const { user } = useAuth();
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   const isLongPress = useRef(false);
 
+  const isOwnPost = user?.id === post.user_id;
   const totalReactions = post.reactions.reduce((sum, r) => sum + r.count, 0);
   const primaryReaction = post.reactions.find((r) => r.user_reacted) || post.reactions.find((r) => r.count > 0);
 
@@ -59,7 +72,30 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
     clearSuggestions();
   };
 
-  // Long press handlers for mobile
+  const handleRepost = async () => {
+    if (!onRepost) return false;
+    setRepostLoading(true);
+    const result = await onRepost(post.id);
+    setRepostLoading(false);
+    return result;
+  };
+
+  const handleQuote = async (content: string) => {
+    if (!onQuote) return false;
+    setRepostLoading(true);
+    const result = await onQuote(post.id, content);
+    setRepostLoading(false);
+    return result;
+  };
+
+  const handleDelete = async () => {
+    if (!onDelete) return;
+    setDeleteLoading(true);
+    await onDelete(post.id);
+    setDeleteLoading(false);
+    setShowDeleteDialog(false);
+  };
+
   const handleTouchStart = () => {
     if (!isMobile) return;
     isLongPress.current = false;
@@ -74,7 +110,6 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
       clearTimeout(longPressTimer.current);
     }
     if (!isLongPress.current && isMobile && !showReactions) {
-      // Short tap - toggle primary reaction
       if (primaryReaction) {
         onReact(post.id, primaryReaction.reaction_type);
       } else {
@@ -107,17 +142,39 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
         {/* Content */}
         <div className="flex-1 min-w-0">
           {/* Header */}
-          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-            <span className="font-bold text-foreground hover:underline cursor-pointer text-sm sm:text-base truncate max-w-[120px] sm:max-w-none">
-              {post.profile?.display_name || 'Anonymous'}
-            </span>
-            <span className="text-muted-foreground text-sm truncate max-w-[100px] sm:max-w-none">
-              @{post.profile?.username || 'unknown'}
-            </span>
-            <span className="text-muted-foreground">·</span>
-            <span className="text-muted-foreground text-xs sm:text-sm flex-shrink-0">
-              {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
-            </span>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
+              <span className="font-bold text-foreground hover:underline cursor-pointer text-sm sm:text-base truncate max-w-[120px] sm:max-w-none">
+                {post.profile?.display_name || 'Anonymous'}
+              </span>
+              <span className="text-muted-foreground text-sm truncate max-w-[100px] sm:max-w-none">
+                @{post.profile?.username || 'unknown'}
+              </span>
+              <span className="text-muted-foreground">·</span>
+              <span className="text-muted-foreground text-xs sm:text-sm flex-shrink-0">
+                {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
+              </span>
+            </div>
+
+            {/* More menu for own posts */}
+            {isOwnPost && onDelete && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="p-1 rounded-full hover:bg-muted transition-colors">
+                    <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onClick={() => setShowDeleteDialog(true)}
+                    className="text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Delete post
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
 
           {/* Post content */}
@@ -143,6 +200,20 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
                 <MessageCircle className="w-4 h-4 sm:w-4 sm:h-4" />
               </div>
               {post.comments_count > 0 && <span className="text-xs sm:text-sm">{formatNumber(post.comments_count)}</span>}
+            </button>
+
+            {/* Repost */}
+            <button
+              onClick={() => setShowRepostModal(true)}
+              className={cn(
+                'flex items-center gap-1 sm:gap-1.5 transition-all active:scale-95 group',
+                post.reposted ? 'text-green-500' : 'text-muted-foreground hover:text-green-500'
+              )}
+            >
+              <div className="p-2 sm:p-2 rounded-full group-hover:bg-green-500/10 transition-colors">
+                <Repeat2 className="w-4 h-4 sm:w-4 sm:h-4" />
+              </div>
+              {post.reposts_count > 0 && <span className="text-xs sm:text-sm">{formatNumber(post.reposts_count)}</span>}
             </button>
 
             {/* Reactions */}
@@ -177,7 +248,6 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
               {/* Reaction picker */}
               {showReactions && (
                 <>
-                  {/* Backdrop for mobile */}
                   {isMobile && (
                     <div 
                       className="fixed inset-0 z-40" 
@@ -259,6 +329,24 @@ const EnhancedPost = ({ post, onReact, onBookmark, onCommentClick }: EnhancedPos
           )}
         </div>
       </div>
+
+      {/* Repost Modal */}
+      <RepostModal
+        open={showRepostModal}
+        onClose={() => setShowRepostModal(false)}
+        post={post}
+        onRepost={handleRepost}
+        onQuote={handleQuote}
+        loading={repostLoading}
+      />
+
+      {/* Delete Dialog */}
+      <DeletePostDialog
+        open={showDeleteDialog}
+        onClose={() => setShowDeleteDialog(false)}
+        onConfirm={handleDelete}
+        loading={deleteLoading}
+      />
     </article>
   );
 };

@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.ai-reply]
 verify_jwt = false
+
+[functions.ai-thread]
+verify_jwt = false

@@ -21,7 +21,9 @@ const convertToPostWithDetails = (bookmark: BookmarkedPost, userId: string | und
     user_reacted: r.user_id === userId
   })),
   comments_count: bookmark.comments_count,
-  bookmarked: true
+  bookmarked: true,
+  reposted: false,
+  reposts_count: 0
 });
 
 const Bookmarks = () => {
