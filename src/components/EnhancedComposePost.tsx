@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Smile, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
+import AIComposeAssistant from '@/components/AIComposeAssistant';
 
 interface EnhancedComposePostProps {
   onPost: (content: string) => Promise<boolean>;
@@ -63,6 +64,11 @@ const EnhancedComposePost = ({ onPost }: EnhancedComposePostProps) => {
               <button className="p-2 rounded-full hover:bg-primary/10 text-primary transition-colors">
                 <Smile className="w-5 h-5" />
               </button>
+              <AIComposeAssistant 
+                content={content} 
+                onApply={setContent}
+                disabled={isSubmitting}
+              />
             </div>
 
             <div className="flex items-center gap-3">

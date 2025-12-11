@@ -1,13 +1,6 @@
-import { Search, MoreHorizontal } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-const trends = [
-  { category: "Technology · Trending", title: "Artificial Intelligence", posts: "124K" },
-  { category: "Sports · Trending", title: "#WorldCup", posts: "89.2K" },
-  { category: "Business · Trending", title: "Stock Market", posts: "45.1K" },
-  { category: "Entertainment · Trending", title: "#NewRelease", posts: "32.8K" },
-  { category: "Trending in Tech", title: "React 19", posts: "18.4K" },
-];
+import AITrendingTopics from "@/components/AITrendingTopics";
 
 const whoToFollow = [
   { name: "OpenAI", handle: "OpenAI", verified: true },
@@ -41,29 +34,9 @@ const RightSidebar = () => {
         </Button>
       </div>
 
-      {/* Trends */}
-      <div className="bg-secondary rounded-2xl mb-4 overflow-hidden">
-        <h2 className="text-xl font-bold px-4 pt-3 pb-2">What's happening</h2>
-        
-        {trends.map((trend, i) => (
-          <div
-            key={i}
-            className="px-4 py-3 hover-card cursor-pointer flex items-start justify-between"
-          >
-            <div>
-              <p className="text-xs text-muted-foreground">{trend.category}</p>
-              <p className="font-bold">{trend.title}</p>
-              <p className="text-xs text-muted-foreground">{trend.posts} posts</p>
-            </div>
-            <button className="p-1 rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary -mt-1">
-              <MoreHorizontal className="h-5 w-5" />
-            </button>
-          </div>
-        ))}
-        
-        <button className="w-full px-4 py-3 text-left text-primary hover-card">
-          Show more
-        </button>
+      {/* AI Trends */}
+      <div className="mb-4">
+        <AITrendingTopics />
       </div>
 
       {/* Who to Follow */}
@@ -113,7 +86,7 @@ const RightSidebar = () => {
           <a href="#" className="hover:underline">Ads info</a>
           <a href="#" className="hover:underline">More</a>
         </div>
-        <p className="mt-2">© 2024 X Corp.</p>
+        <p className="mt-2">© 2024 Holly</p>
       </div>
     </aside>
   );
