@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useIsMobile } from '@/hooks/use-mobile';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
 import SEOHead from '@/components/SEOHead';
 import { useSearch } from '@/hooks/useSearch';
 import { Search, TrendingUp, Users, Loader2, User } from 'lucide-react';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
@@ -15,7 +13,6 @@ const Explore = () => {
   const [query, setQuery] = useState('');
   const [activeTab, setActiveTab] = useState('trending');
   const { results, loading, search, getTrendingPosts, clearResults } = useSearch();
-  const isMobile = useIsMobile();
 
   useEffect(() => {
     if (activeTab === 'trending') {
@@ -37,20 +34,6 @@ const Explore = () => {
 
     return () => clearTimeout(timer);
   }, [query]);
-
-  const SearchHeader = () => (
-    <div className={`${isMobile ? 'p-3' : 'sticky top-0 bg-background/80 backdrop-blur-md z-10 p-4 border-b border-border'}`}>
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-        <Input 
-          placeholder="Search Holly" 
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 rounded-full bg-muted border-none h-11"
-        />
-      </div>
-    </div>
-  );
 
   return (
     <>
