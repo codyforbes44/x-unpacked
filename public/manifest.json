@@ -1,0 +1,21 @@
+{
+  "name": "Holly - Social Platform",
+  "short_name": "Holly",
+  "description": "A social platform for deeper connections and meaningful interactions",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0b",
+  "theme_color": "#6366f1",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/x-icon"
+    }
+  ],
+  "categories": ["social", "news", "entertainment"],
+  "lang": "en",
+  "scope": "/",
+  "prefer_related_applications": false
+}
