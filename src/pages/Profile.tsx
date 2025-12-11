@@ -4,6 +4,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useIsMobile } from '@/hooks/use-mobile';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import SEOHead from '@/components/SEOHead';
 import EnhancedPost from '@/components/EnhancedPost';
 import EditProfileModal from '@/components/EditProfileModal';
 import FollowButton from '@/components/FollowButton';
@@ -28,16 +29,23 @@ const Profile = () => {
   // Show empty state if no userId provided and user not logged in
   if (!authLoading && !user && !userId) {
     return (
-      <ResponsiveLayout showBackButton title="Profile" showRightSidebar={false}>
-        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
-          <User className="w-16 h-16 text-muted-foreground mb-4" />
-          <h2 className="text-xl font-bold mb-2">View your profile</h2>
-          <p className="text-muted-foreground mb-4">Sign in to see your profile and posts.</p>
-          <Button onClick={() => navigate('/auth')} className="rounded-full">
-            Sign in
-          </Button>
-        </div>
-      </ResponsiveLayout>
+      <>
+        <SEOHead 
+          title="Profile - Holly"
+          description="View profiles on Holly. Join to connect with others."
+          noindex
+        />
+        <ResponsiveLayout showBackButton title="Profile" showRightSidebar={false}>
+          <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+            <User className="w-16 h-16 text-muted-foreground mb-4" />
+            <h2 className="text-xl font-bold mb-2">View your profile</h2>
+            <p className="text-muted-foreground mb-4">Sign in to see your profile and posts.</p>
+            <Button onClick={() => navigate('/auth')} className="rounded-full">
+              Sign in
+            </Button>
+          </div>
+        </ResponsiveLayout>
+      </>
     );
   }
 
@@ -204,6 +212,13 @@ const Profile = () => {
 
   return (
     <>
+      <SEOHead 
+        title={`${profile.display_name || profile.username} (@${profile.username}) - Holly`}
+        description={profile.bio || `Check out ${profile.display_name || profile.username}'s profile on Holly.`}
+        type="profile"
+        url={`https://holly.social/profile/${profile.username}`}
+        image={profile.avatar_url || '/og-image.png'}
+      />
       <ResponsiveLayout 
         title={profile.display_name || profile.username}
         showBackButton 
