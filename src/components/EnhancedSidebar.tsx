@@ -1,6 +1,6 @@
 import { Home, Search, Bell, Mail, Bookmark, User, Settings, LogOut, LogIn } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 
 const EnhancedSidebar = () => {
@@ -26,21 +26,21 @@ const EnhancedSidebar = () => {
     <aside className="sticky top-0 h-screen flex flex-col justify-between py-4 pr-4">
       <div>
         {/* Logo */}
-        <a href="/" className="inline-flex items-center justify-center w-12 h-12 rounded-full hover:bg-primary/10 transition-colors mb-4">
+        <Link to="/" className="inline-flex items-center justify-center w-12 h-12 rounded-full hover:bg-primary/10 transition-colors mb-4">
           <span className="text-2xl font-bold text-primary">H</span>
-        </a>
+        </Link>
 
         {/* Navigation */}
         <nav className="space-y-1">
           {navItems.map((item) => (
-            <a
+            <Link
               key={item.label}
-              href={item.href}
+              to={item.href}
               className="flex items-center gap-4 px-4 py-3 rounded-full hover:bg-muted transition-colors text-foreground"
             >
               <item.icon className="w-6 h-6" />
               <span className="text-lg font-medium hidden xl:inline">{item.label}</span>
-            </a>
+            </Link>
           ))}
         </nav>
 
@@ -70,15 +70,15 @@ const EnhancedSidebar = () => {
             <LogOut className="w-5 h-5 text-muted-foreground hidden xl:block" />
           </button>
         ) : (
-          <a
-            href="/auth"
+          <Link
+            to="/auth"
             className="flex items-center gap-3 w-full p-3 rounded-full hover:bg-muted transition-colors"
           >
             <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
               <LogIn className="w-5 h-5 text-primary" />
             </div>
             <span className="hidden xl:block font-semibold text-foreground">Sign In</span>
-          </a>
+          </Link>
         )}
       </div>
     </aside>
