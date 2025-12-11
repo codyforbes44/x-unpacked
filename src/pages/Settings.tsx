@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
-import { User, Bell, Lock, LogOut, Loader2, ChevronRight, Moon, Sun } from 'lucide-react';
+import { User, Bell, Lock, LogOut, Loader2, ChevronRight, Moon, Sun, Settings as SettingsIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useTheme } from 'next-themes';
@@ -24,12 +24,6 @@ const Settings = () => {
   const [signOutDialogOpen, setSignOutDialogOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  useEffect(() => {
-    if (!loading && !user) {
-      navigate('/auth');
-    }
-  }, [user, loading, navigate]);
-
   const handleSignOut = async () => {
     setSigningOut(true);
     await signOut();
@@ -42,6 +36,58 @@ const Settings = () => {
       <ResponsiveLayout title="Settings">
         <div className="flex justify-center py-12">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      </ResponsiveLayout>
+    );
+  }
+
+  // Show limited settings for visitors (just theme toggle)
+  if (!user) {
+    return (
+      <ResponsiveLayout title="Settings" showRightSidebar={false}>
+        {/* Desktop Header */}
+        <div className="hidden md:block sticky top-0 bg-background/80 backdrop-blur-md z-10 p-4 border-b border-border">
+          <h1 className="text-xl font-bold">Settings</h1>
+        </div>
+        
+        <div className="divide-y divide-border">
+          {/* Display Section */}
+          <div className="p-4">
+            <h2 className="text-sm font-semibold text-muted-foreground mb-3 sm:mb-4">Display</h2>
+            
+            <div className="flex items-center justify-between p-3 min-h-[60px]">
+              <div className="flex items-center gap-3">
+                {theme === 'dark' ? (
+                  <Moon className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                ) : (
+                  <Sun className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                )}
+                <div>
+                  <p className="font-medium">Dark mode</p>
+                  <p className="text-sm text-muted-foreground">Toggle dark mode theme</p>
+                </div>
+              </div>
+              <Switch 
+                checked={theme === 'dark'}
+                onCheckedChange={(checked) => setTheme(checked ? 'dark' : 'light')}
+                className="flex-shrink-0"
+              />
+            </div>
+          </div>
+
+          {/* Sign In Prompt */}
+          <div className="p-4">
+            <div className="p-6 flex flex-col items-center justify-center text-center">
+              <SettingsIcon className="w-12 h-12 text-muted-foreground mb-4" />
+              <h2 className="text-xl font-bold mb-2">Manage your account</h2>
+              <p className="text-muted-foreground text-sm mb-4">
+                Sign in to access account settings, notifications, and more.
+              </p>
+              <Button onClick={() => navigate('/auth')} className="rounded-full">
+                Sign in
+              </Button>
+            </div>
+          </div>
         </div>
       </ResponsiveLayout>
     );

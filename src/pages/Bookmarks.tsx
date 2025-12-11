@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
@@ -6,6 +5,7 @@ import { useBookmarks, BookmarkedPost } from '@/hooks/useBookmarks';
 import { usePosts, PostWithDetails } from '@/hooks/usePosts';
 import EnhancedPost from '@/components/EnhancedPost';
 import { Bookmark, Loader2 } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 // Convert BookmarkedPost to PostWithDetails format
 const convertToPostWithDetails = (bookmark: BookmarkedPost, userId: string | undefined): PostWithDetails => ({
@@ -32,16 +32,28 @@ const Bookmarks = () => {
   const { bookmarks, loading: bookmarksLoading, refetch } = useBookmarks();
   const { toggleReaction, toggleBookmark } = usePosts();
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate]);
-
   const handleBookmark = async (postId: string) => {
     await toggleBookmark(postId);
     refetch();
   };
+
+  // Show sign-in prompt for visitors
+  if (!authLoading && !user) {
+    return (
+      <ResponsiveLayout title="Bookmarks">
+        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+          <Bookmark className="w-12 h-12 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-bold mb-2">Save posts for later</h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
+            Sign in to bookmark posts and easily find them again.
+          </p>
+          <Button onClick={() => navigate('/auth')} className="rounded-full">
+            Sign in
+          </Button>
+        </div>
+      </ResponsiveLayout>
+    );
+  }
 
   if (authLoading || bookmarksLoading) {
     return (

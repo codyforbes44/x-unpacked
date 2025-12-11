@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -16,18 +16,31 @@ const Messages = () => {
   const { conversations, messages, loading, sendMessage, setActiveConversation } = useMessages();
   const [selectedConversationId, setSelectedConversationId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!authLoading && !user) {
-      navigate('/auth');
-    }
-  }, [user, authLoading, navigate]);
+  // Show sign-in prompt for visitors
+  if (!authLoading && !user) {
+    return (
+      <ResponsiveLayout title="Messages">
+        <div className="p-6 flex flex-col items-center justify-center min-h-[50vh] text-center">
+          <Mail className="w-12 h-12 text-muted-foreground mb-4" />
+          <h2 className="text-xl font-bold mb-2">Your conversations</h2>
+          <p className="text-muted-foreground text-sm sm:text-base max-w-xs mb-4">
+            Sign in to start private conversations with others.
+          </p>
+          <Button onClick={() => navigate('/auth')} className="rounded-full">
+            Sign in
+          </Button>
+        </div>
+      </ResponsiveLayout>
+    );
+  }
 
   // Sync local selection with hook's active conversation
-  useEffect(() => {
-    if (selectedConversationId) {
-      setActiveConversation(selectedConversationId);
+  const handleSelectConversation = (id: string | null) => {
+    setSelectedConversationId(id);
+    if (id) {
+      setActiveConversation(id);
     }
-  }, [selectedConversationId, setActiveConversation]);
+  };
 
   if (authLoading || loading) {
     return (
@@ -69,7 +82,7 @@ const Messages = () => {
                 variant="ghost"
                 size="icon"
                 className="w-10 h-10 rounded-full"
-                onClick={() => setSelectedConversationId(null)}
+                onClick={() => handleSelectConversation(null)}
               >
                 <ArrowLeft className="w-5 h-5" />
               </Button>
@@ -89,7 +102,7 @@ const Messages = () => {
               conversation={selectedConvo}
               messages={messages}
               onSend={handleSendMessage}
-              onBack={() => setSelectedConversationId(null)}
+              onBack={() => handleSelectConversation(null)}
             />
           </div>
         </div>
@@ -113,7 +126,7 @@ const Messages = () => {
           <ConversationList 
             conversations={conversations}
             activeId={selectedConversationId}
-            onSelect={setSelectedConversationId}
+            onSelect={handleSelectConversation}
           />
         )}
       </ResponsiveLayout>
@@ -148,7 +161,7 @@ const Messages = () => {
             <ConversationList 
               conversations={conversations}
               activeId={selectedConversationId}
-              onSelect={setSelectedConversationId}
+              onSelect={handleSelectConversation}
             />
           )}
         </div>
@@ -160,7 +173,7 @@ const Messages = () => {
               conversation={selectedConvo}
               messages={messages}
               onSend={handleSendMessage}
-              onBack={() => setSelectedConversationId(null)}
+              onBack={() => handleSelectConversation(null)}
             />
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center text-center">

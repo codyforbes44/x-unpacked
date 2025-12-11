@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
+import { useAuthPrompt } from '@/hooks/useAuthPrompt';
 import { useToast } from '@/hooks/use-toast';
 import { formatDistanceToNow } from 'date-fns';
 import { Loader2, Reply, X } from 'lucide-react';
@@ -38,6 +39,7 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { user } = useAuth();
+  const { promptAuth, AuthModal } = useAuthPrompt();
   const { toast } = useToast();
   const isMobile = useIsMobile();
 
@@ -84,7 +86,12 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
   }, [open, postId]);
 
   const handleSubmit = async () => {
-    if (!user || !postId || !newComment.trim()) return;
+    if (!newComment.trim()) return;
+    
+    if (!user) {
+      promptAuth('post a comment');
+      return;
+    }
 
     setSubmitting(true);
     try {
@@ -105,6 +112,14 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handleReply = (commentId: string) => {
+    if (!user) {
+      promptAuth('reply to comments');
+      return;
+    }
+    setReplyingTo(commentId);
   };
 
   const topLevelComments = comments.filter((c) => !c.parent_id);
@@ -131,14 +146,12 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
           </span>
         </div>
         <p className="mt-1.5 sm:mt-2 text-foreground text-sm">{comment.content}</p>
-        {user && (
-          <button
-            onClick={() => setReplyingTo(comment.id)}
-            className="mt-2 text-xs sm:text-sm text-primary hover:underline active:opacity-70 flex items-center gap-1"
-          >
-            <Reply className="w-3 h-3" /> Reply
-          </button>
-        )}
+        <button
+          onClick={() => handleReply(comment.id)}
+          className="mt-2 text-xs sm:text-sm text-primary hover:underline active:opacity-70 flex items-center gap-1"
+        >
+          <Reply className="w-3 h-3" /> Reply
+        </button>
       </div>
       {getReplies(comment.id).map((reply) => renderComment(reply, depth + 1))}
     </div>
@@ -160,35 +173,30 @@ const CommentsDialog = ({ postId, open, onClose }: CommentsDialogProps) => {
         )}
       </div>
 
-      {user ? (
-        <div className="p-4 border-t border-border bg-background sticky bottom-0">
-          {replyingTo && (
-            <div className="mb-2 text-sm text-muted-foreground flex items-center gap-2">
-              Replying to comment
-              <button onClick={() => setReplyingTo(null)} className="text-primary hover:underline">
-                Cancel
-              </button>
-            </div>
-          )}
-          <Textarea
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            placeholder="Write a comment..."
-            className="mb-2 min-h-[80px] text-base"
-          />
-          <Button 
-            onClick={handleSubmit} 
-            disabled={!newComment.trim() || submitting} 
-            className="w-full h-11"
-          >
-            {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Post Comment'}
-          </Button>
-        </div>
-      ) : (
-        <p className="p-4 text-center text-muted-foreground border-t border-border">
-          <a href="/auth" className="text-primary hover:underline">Sign in</a> to comment
-        </p>
-      )}
+      <div className="p-4 border-t border-border bg-background sticky bottom-0">
+        {replyingTo && (
+          <div className="mb-2 text-sm text-muted-foreground flex items-center gap-2">
+            Replying to comment
+            <button onClick={() => setReplyingTo(null)} className="text-primary hover:underline">
+              Cancel
+            </button>
+          </div>
+        )}
+        <Textarea
+          value={newComment}
+          onChange={(e) => setNewComment(e.target.value)}
+          placeholder={user ? "Write a comment..." : "Sign in to comment..."}
+          className="mb-2 min-h-[80px] text-base"
+        />
+        <Button 
+          onClick={handleSubmit} 
+          disabled={!newComment.trim() || submitting} 
+          className="w-full h-11"
+        >
+          {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Post Comment'}
+        </Button>
+      </div>
+      <AuthModal />
     </div>
   );
 
