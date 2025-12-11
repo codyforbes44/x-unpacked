@@ -13,6 +13,9 @@ import Bookmarks from "./pages/Bookmarks";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import ScheduledPosts from "./pages/ScheduledPosts";
+import PostPage from "./pages/PostPage";
+import HashtagPage from "./pages/HashtagPage";
+import About from "./pages/About";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -35,6 +38,9 @@ const App = () => (
             <Route path="/profile/:username" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/scheduled" element={<ScheduledPosts />} />
+            <Route path="/post/:postId" element={<PostPage />} />
+            <Route path="/hashtag/:tag" element={<HashtagPage />} />
+            <Route path="/about" element={<About />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

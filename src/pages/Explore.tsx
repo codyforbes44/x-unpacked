@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useIsMobile } from '@/hooks/use-mobile';
 import ResponsiveLayout from '@/components/layout/ResponsiveLayout';
+import SEOHead from '@/components/SEOHead';
 import { useSearch } from '@/hooks/useSearch';
 import { Search, TrendingUp, Users, Loader2, User } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -52,8 +53,13 @@ const Explore = () => {
   );
 
   return (
-    <ResponsiveLayout title="Explore" showRightSidebar={false}>
-      <SearchHeader />
+    <>
+      <SEOHead 
+        title="Explore - Discover What's Trending on Holly"
+        description="Find trending posts, discover new people, and explore conversations happening on Holly right now."
+        url="https://holly.social/explore"
+      />
+      <ResponsiveLayout title="Explore" showRightSidebar={false}>
 
       {/* Tabs - Horizontal scroll on mobile */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
@@ -224,7 +230,8 @@ const Explore = () => {
           </>
         )}
       </Tabs>
-    </ResponsiveLayout>
+      </ResponsiveLayout>
+    </>
   );
 };
 
