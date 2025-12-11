@@ -269,21 +269,160 @@ export const usePosts = () => {
     }
   };
 
+  const fetchSinglePost = async (postId: string): Promise<PostWithDetails | null> => {
+    try {
+      const { data: post } = await supabase
+        .from('posts')
+        .select('*')
+        .eq('id', postId)
+        .single();
+
+      if (!post) return null;
+
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('username, display_name, avatar_url')
+        .eq('user_id', post.user_id)
+        .maybeSingle();
+
+      const { data: reactionsData } = await supabase
+        .from('reactions')
+        .select('reaction_type, user_id')
+        .eq('post_id', post.id);
+
+      const reactionTypes: ReactionType[] = ['love', 'funny', 'insightful', 'fire', 'sad'];
+      const reactions = reactionTypes.map((type) => {
+        const typeReactions = reactionsData?.filter((r) => r.reaction_type === type) || [];
+        return {
+          reaction_type: type,
+          count: typeReactions.length,
+          user_reacted: user ? typeReactions.some((r) => r.user_id === user.id) : false,
+        };
+      });
+
+      const { count: commentsCount } = await supabase
+        .from('comments')
+        .select('*', { count: 'exact', head: true })
+        .eq('post_id', post.id);
+
+      const { count: repostsCount } = await supabase
+        .from('reposts')
+        .select('*', { count: 'exact', head: true })
+        .eq('post_id', post.id);
+
+      let reposted = false;
+      let bookmarked = false;
+      if (user) {
+        const { data: repostData } = await supabase
+          .from('reposts')
+          .select('id')
+          .eq('post_id', post.id)
+          .eq('user_id', user.id)
+          .maybeSingle();
+        reposted = !!repostData;
+
+        const { data: bookmarkData } = await supabase
+          .from('bookmarks')
+          .select('id')
+          .eq('post_id', post.id)
+          .eq('user_id', user.id)
+          .maybeSingle();
+        bookmarked = !!bookmarkData;
+      }
+
+      return {
+        id: post.id,
+        content: post.content,
+        image_url: post.image_url,
+        created_at: post.created_at,
+        user_id: post.user_id,
+        profile: profileData,
+        reactions,
+        comments_count: commentsCount || 0,
+        bookmarked,
+        reposted,
+        reposts_count: repostsCount || 0,
+      };
+    } catch (error) {
+      console.error('Error fetching single post:', error);
+      return null;
+    }
+  };
+
   useEffect(() => {
     fetchPosts();
 
     const channel = supabase
-      .channel('posts-channel')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
-        fetchPosts();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'reactions' }, () => {
-        fetchPosts();
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'reposts' }, () => {
-        fetchPosts();
-      })
-      .subscribe();
+      .channel('posts-realtime')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'posts' },
+        async (payload) => {
+          console.log('New post received:', payload);
+          const newPost = await fetchSinglePost(payload.new.id);
+          if (newPost) {
+            setPosts((prev) => [newPost, ...prev]);
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'DELETE', schema: 'public', table: 'posts' },
+        (payload) => {
+          console.log('Post deleted:', payload);
+          setPosts((prev) => prev.filter((p) => p.id !== payload.old.id));
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'posts' },
+        async (payload) => {
+          console.log('Post updated:', payload);
+          const updatedPost = await fetchSinglePost(payload.new.id);
+          if (updatedPost) {
+            setPosts((prev) =>
+              prev.map((p) => (p.id === updatedPost.id ? updatedPost : p))
+            );
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'reactions' },
+        async (payload) => {
+          const newData = payload.new as { post_id?: string } | null;
+          const oldData = payload.old as { post_id?: string } | null;
+          const postId = newData?.post_id || oldData?.post_id;
+          if (postId) {
+            const updatedPost = await fetchSinglePost(postId);
+            if (updatedPost) {
+              setPosts((prev) =>
+                prev.map((p) => (p.id === updatedPost.id ? updatedPost : p))
+              );
+            }
+          }
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'comments' },
+        async (payload) => {
+          const newData = payload.new as { post_id?: string } | null;
+          const oldData = payload.old as { post_id?: string } | null;
+          const postId = newData?.post_id || oldData?.post_id;
+          if (postId) {
+            const updatedPost = await fetchSinglePost(postId);
+            if (updatedPost) {
+              setPosts((prev) =>
+                prev.map((p) => (p.id === updatedPost.id ? updatedPost : p))
+              );
+            }
+          }
+        }
+      )
+      .subscribe((status) => {
+        console.log('Realtime subscription status:', status);
+      });
 
     return () => {
       supabase.removeChannel(channel);
