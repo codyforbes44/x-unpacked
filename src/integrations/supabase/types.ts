@@ -14,6 +14,27 @@ export type Database = {
   }
   public: {
     Tables: {
+      blocked_users: {
+        Row: {
+          blocked_user_id: string
+          created_at: string | null
+          id: string
+          user_id: string
+        }
+        Insert: {
+          blocked_user_id: string
+          created_at?: string | null
+          id?: string
+          user_id: string
+        }
+        Update: {
+          blocked_user_id?: string
+          created_at?: string | null
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       bookmarks: {
         Row: {
           created_at: string
@@ -85,6 +106,33 @@ export type Database = {
           },
         ]
       }
+      content_flags: {
+        Row: {
+          categories: string[] | null
+          content_id: string
+          content_type: string
+          created_at: string | null
+          id: string
+          severity: string
+        }
+        Insert: {
+          categories?: string[] | null
+          content_id: string
+          content_type: string
+          created_at?: string | null
+          id?: string
+          severity: string
+        }
+        Update: {
+          categories?: string[] | null
+          content_id?: string
+          content_type?: string
+          created_at?: string | null
+          id?: string
+          severity?: string
+        }
+        Relationships: []
+      }
       conversations: {
         Row: {
           created_at: string | null
@@ -111,26 +159,32 @@ export type Database = {
       }
       direct_messages: {
         Row: {
+          audio_url: string | null
           content: string
           conversation_id: string
           created_at: string | null
           id: string
+          message_type: string | null
           read: boolean | null
           sender_id: string
         }
         Insert: {
+          audio_url?: string | null
           content: string
           conversation_id: string
           created_at?: string | null
           id?: string
+          message_type?: string | null
           read?: boolean | null
           sender_id: string
         }
         Update: {
+          audio_url?: string | null
           content?: string
           conversation_id?: string
           created_at?: string | null
           id?: string
+          message_type?: string | null
           read?: boolean | null
           sender_id?: string
         }
@@ -162,6 +216,57 @@ export type Database = {
           follower_id?: string
           following_id?: string
           id?: string
+        }
+        Relationships: []
+      }
+      link_previews: {
+        Row: {
+          created_at: string | null
+          description: string | null
+          id: string
+          image_url: string | null
+          site_name: string | null
+          title: string | null
+          url: string
+        }
+        Insert: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          site_name?: string | null
+          title?: string | null
+          url: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          image_url?: string | null
+          site_name?: string | null
+          title?: string | null
+          url?: string
+        }
+        Relationships: []
+      }
+      muted_users: {
+        Row: {
+          created_at: string | null
+          id: string
+          muted_user_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          muted_user_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          muted_user_id?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -213,6 +318,138 @@ export type Database = {
           },
         ]
       }
+      poll_options: {
+        Row: {
+          id: string
+          option_text: string
+          poll_id: string
+          position: number
+        }
+        Insert: {
+          id?: string
+          option_text: string
+          poll_id: string
+          position: number
+        }
+        Update: {
+          id?: string
+          option_text?: string
+          poll_id?: string
+          position?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_options_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      poll_votes: {
+        Row: {
+          created_at: string | null
+          id: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          option_id: string
+          poll_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          option_id?: string
+          poll_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "poll_votes_option_id_fkey"
+            columns: ["option_id"]
+            isOneToOne: false
+            referencedRelation: "poll_options"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "poll_votes_poll_id_fkey"
+            columns: ["poll_id"]
+            isOneToOne: false
+            referencedRelation: "polls"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      polls: {
+        Row: {
+          created_at: string | null
+          ends_at: string
+          id: string
+          post_id: string | null
+          question: string
+        }
+        Insert: {
+          created_at?: string | null
+          ends_at: string
+          id?: string
+          post_id?: string | null
+          question: string
+        }
+        Update: {
+          created_at?: string | null
+          ends_at?: string
+          id?: string
+          post_id?: string | null
+          question?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "polls_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      post_views: {
+        Row: {
+          created_at: string | null
+          id: string
+          post_id: string
+          session_id: string | null
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          post_id: string
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          post_id?: string
+          session_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "post_views_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       posts: {
         Row: {
           content: string
@@ -221,6 +458,7 @@ export type Database = {
           image_url: string | null
           updated_at: string
           user_id: string
+          views_count: number | null
         }
         Insert: {
           content: string
@@ -229,6 +467,7 @@ export type Database = {
           image_url?: string | null
           updated_at?: string
           user_id: string
+          views_count?: number | null
         }
         Update: {
           content?: string
@@ -237,6 +476,7 @@ export type Database = {
           image_url?: string | null
           updated_at?: string
           user_id?: string
+          views_count?: number | null
         }
         Relationships: []
       }
@@ -246,7 +486,9 @@ export type Database = {
           bio: string | null
           created_at: string
           display_name: string | null
+          hide_toxic_content: boolean | null
           id: string
+          is_verified: boolean | null
           updated_at: string
           user_id: string
           username: string
@@ -256,7 +498,9 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          hide_toxic_content?: boolean | null
           id?: string
+          is_verified?: boolean | null
           updated_at?: string
           user_id: string
           username: string
@@ -266,7 +510,9 @@ export type Database = {
           bio?: string | null
           created_at?: string
           display_name?: string | null
+          hide_toxic_content?: boolean | null
           id?: string
+          is_verified?: boolean | null
           updated_at?: string
           user_id?: string
           username?: string
@@ -337,6 +583,103 @@ export type Database = {
           },
         ]
       }
+      scheduled_posts: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          image_url: string | null
+          published_post_id: string | null
+          scheduled_for: string
+          status: string | null
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          published_post_id?: string | null
+          scheduled_for: string
+          status?: string | null
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          image_url?: string | null
+          published_post_id?: string | null
+          scheduled_for?: string
+          status?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "scheduled_posts_published_post_id_fkey"
+            columns: ["published_post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stories: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          expires_at: string
+          id: string
+          image_url: string
+          user_id: string
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          image_url: string
+          user_id: string
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          expires_at?: string
+          id?: string
+          image_url?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      story_views: {
+        Row: {
+          id: string
+          story_id: string
+          viewed_at: string | null
+          viewer_id: string
+        }
+        Insert: {
+          id?: string
+          story_id: string
+          viewed_at?: string | null
+          viewer_id: string
+        }
+        Update: {
+          id?: string
+          story_id?: string
+          viewed_at?: string | null
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           id: string
@@ -351,6 +694,39 @@ export type Database = {
         Update: {
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      verification_requests: {
+        Row: {
+          created_at: string | null
+          id: string
+          reason: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string | null
+          supporting_links: string[] | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          reason: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          supporting_links?: string[] | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          reason?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          supporting_links?: string[] | null
           user_id?: string
         }
         Relationships: []
