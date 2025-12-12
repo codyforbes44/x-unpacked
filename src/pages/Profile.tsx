@@ -8,6 +8,7 @@ import SEOHead from '@/components/SEOHead';
 import EnhancedPost from '@/components/EnhancedPost';
 import EditProfileModal from '@/components/EditProfileModal';
 import FollowButton from '@/components/FollowButton';
+import FollowersModal from '@/components/FollowersModal';
 import { User, Calendar, Loader2, ArrowLeft, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -23,6 +24,8 @@ const Profile = () => {
   const { toggleReaction, toggleBookmark } = usePosts();
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('posts');
+  const [followersModalOpen, setFollowersModalOpen] = useState(false);
+  const [followersModalType, setFollowersModalType] = useState<'followers' | 'following'>('followers');
   const navigate = useNavigate();
   const isMobile = useIsMobile();
 
@@ -154,11 +157,23 @@ const Profile = () => {
           </div>
           
           <div className="flex gap-4 mt-2 sm:mt-3 text-sm">
-            <button className="hover:underline active:opacity-70">
+            <button 
+              className="hover:underline active:opacity-70"
+              onClick={() => {
+                setFollowersModalType('following');
+                setFollowersModalOpen(true);
+              }}
+            >
               <strong className="text-foreground">{profile.following_count}</strong>{' '}
               <span className="text-muted-foreground">Following</span>
             </button>
-            <button className="hover:underline active:opacity-70">
+            <button 
+              className="hover:underline active:opacity-70"
+              onClick={() => {
+                setFollowersModalType('followers');
+                setFollowersModalOpen(true);
+              }}
+            >
               <strong className="text-foreground">{profile.followers_count}</strong>{' '}
               <span className="text-muted-foreground">Followers</span>
             </button>
@@ -254,6 +269,14 @@ const Profile = () => {
           onUploadCover={uploadCover}
         />
       )}
+
+      <FollowersModal
+        open={followersModalOpen}
+        onOpenChange={setFollowersModalOpen}
+        userId={profile.user_id}
+        type={followersModalType}
+        username={profile.username}
+      />
     </>
   );
 };
