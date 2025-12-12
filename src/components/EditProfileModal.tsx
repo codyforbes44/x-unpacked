@@ -18,6 +18,8 @@ interface EditProfileModalProps {
   onUploadCover: (file: File) => Promise<{ url: string | null; error: any }>;
 }
 
+type CropMode = 'avatar' | 'cover' | null;
+
 const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar, onUploadCover }: EditProfileModalProps) => {
   const [displayName, setDisplayName] = useState(profile.display_name || '');
   const [bio, setBio] = useState(profile.bio || '');
@@ -30,6 +32,7 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
   // Cropper state
   const [cropperOpen, setCropperOpen] = useState(false);
   const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  const [cropMode, setCropMode] = useState<CropMode>(null);
   
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
@@ -46,13 +49,14 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
     const file = e.target.files?.[0];
     if (!file) return;
 
-    setUploadingAvatar(true);
-    const { url, error } = await onUploadAvatar(file);
-    setUploadingAvatar(false);
-
-    if (url && !error) {
-      setAvatarUrl(url);
-    }
+    // Read the file and open the cropper
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImageToCrop(reader.result as string);
+      setCropMode('avatar');
+      setCropperOpen(true);
+    };
+    reader.readAsDataURL(file);
     
     // Reset input
     if (avatarInputRef.current) {
@@ -68,6 +72,7 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
     const reader = new FileReader();
     reader.onload = () => {
       setImageToCrop(reader.result as string);
+      setCropMode('cover');
       setCropperOpen(true);
     };
     reader.readAsDataURL(file);
@@ -79,18 +84,28 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
   };
 
   const handleCropComplete = async (croppedBlob: Blob) => {
-    setUploadingCover(true);
-    
-    // Convert blob to file
-    const file = new File([croppedBlob], 'cover.jpg', { type: 'image/jpeg' });
-    const { url, error } = await onUploadCover(file);
-    
-    setUploadingCover(false);
-    setImageToCrop(null);
+    if (cropMode === 'avatar') {
+      setUploadingAvatar(true);
+      const file = new File([croppedBlob], 'avatar.png', { type: 'image/png' });
+      const { url, error } = await onUploadAvatar(file);
+      setUploadingAvatar(false);
+      
+      if (url && !error) {
+        setAvatarUrl(url);
+      }
+    } else if (cropMode === 'cover') {
+      setUploadingCover(true);
+      const file = new File([croppedBlob], 'cover.png', { type: 'image/png' });
+      const { url, error } = await onUploadCover(file);
+      setUploadingCover(false);
 
-    if (url && !error) {
-      setCoverUrl(url);
+      if (url && !error) {
+        setCoverUrl(url);
+      }
     }
+    
+    setImageToCrop(null);
+    setCropMode(null);
   };
 
   const handleSave = async () => {
@@ -221,10 +236,14 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
           open={cropperOpen}
           onOpenChange={(open) => {
             setCropperOpen(open);
-            if (!open) setImageToCrop(null);
+            if (!open) {
+              setImageToCrop(null);
+              setCropMode(null);
+            }
           }}
           imageSrc={imageToCrop}
-          aspectRatio={3}
+          aspectRatio={cropMode === 'cover' ? 3 : 1}
+          circularCrop={cropMode === 'avatar'}
           onCropComplete={handleCropComplete}
         />
       )}
