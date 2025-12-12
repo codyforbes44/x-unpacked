@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Camera, User, Loader2, ImageIcon } from 'lucide-react';
 import { ProfileWithStats } from '@/hooks/useProfile';
+import ImageCropper from './ImageCropper';
 
 interface EditProfileModalProps {
   open: boolean;
@@ -25,6 +26,11 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
   const [saving, setSaving] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [uploadingCover, setUploadingCover] = useState(false);
+  
+  // Cropper state
+  const [cropperOpen, setCropperOpen] = useState(false);
+  const [imageToCrop, setImageToCrop] = useState<string | null>(null);
+  
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
 
@@ -47,15 +53,40 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
     if (url && !error) {
       setAvatarUrl(url);
     }
+    
+    // Reset input
+    if (avatarInputRef.current) {
+      avatarInputRef.current.value = '';
+    }
   };
 
   const handleCoverChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    // Read the file and open the cropper
+    const reader = new FileReader();
+    reader.onload = () => {
+      setImageToCrop(reader.result as string);
+      setCropperOpen(true);
+    };
+    reader.readAsDataURL(file);
+    
+    // Reset input
+    if (coverInputRef.current) {
+      coverInputRef.current.value = '';
+    }
+  };
+
+  const handleCropComplete = async (croppedBlob: Blob) => {
     setUploadingCover(true);
+    
+    // Convert blob to file
+    const file = new File([croppedBlob], 'cover.jpg', { type: 'image/jpeg' });
     const { url, error } = await onUploadCover(file);
+    
     setUploadingCover(false);
+    setImageToCrop(null);
 
     if (url && !error) {
       setCoverUrl(url);
@@ -75,113 +106,129 @@ const EditProfileModal = ({ open, onOpenChange, profile, onSave, onUploadAvatar,
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md p-0 overflow-hidden">
-        <DialogHeader className="p-4 pb-0">
-          <DialogTitle>Edit profile</DialogTitle>
-        </DialogHeader>
+    <>
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="sm:max-w-md p-0 overflow-hidden">
+          <DialogHeader className="p-4 pb-0">
+            <DialogTitle>Edit profile</DialogTitle>
+          </DialogHeader>
 
-        <div className="space-y-6">
-          {/* Cover Photo */}
-          <div 
-            className="relative h-32 bg-gradient-to-r from-primary/30 to-primary/10 cursor-pointer group"
-            onClick={handleCoverClick}
-          >
-            {coverUrl && (
-              <img 
-                src={coverUrl} 
-                alt="Cover" 
-                className="w-full h-full object-cover"
-              />
-            )}
-            <div className="absolute inset-0 bg-background/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-              {uploadingCover ? (
-                <Loader2 className="w-8 h-8 animate-spin" />
-              ) : (
-                <div className="flex flex-col items-center gap-1">
-                  <ImageIcon className="w-6 h-6" />
-                  <span className="text-xs font-medium">Change cover</span>
-                </div>
+          <div className="space-y-6">
+            {/* Cover Photo */}
+            <div 
+              className="relative h-32 bg-gradient-to-r from-primary/30 to-primary/10 cursor-pointer group"
+              onClick={handleCoverClick}
+            >
+              {coverUrl && (
+                <img 
+                  src={coverUrl} 
+                  alt="Cover" 
+                  className="w-full h-full object-cover"
+                />
               )}
-            </div>
-            <input
-              ref={coverInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleCoverChange}
-            />
-          </div>
-
-          {/* Avatar - overlapping cover */}
-          <div className="px-4 -mt-12">
-            <div className="relative inline-block">
-              <Avatar className="w-20 h-20 border-4 border-background cursor-pointer" onClick={handleAvatarClick}>
-                <AvatarImage src={avatarUrl} />
-                <AvatarFallback className="bg-primary/20">
-                  <User className="w-10 h-10 text-primary" />
-                </AvatarFallback>
-              </Avatar>
-              <div 
-                className="absolute inset-0 rounded-full bg-background/60 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity"
-                onClick={handleAvatarClick}
-              >
-                {uploadingAvatar ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
+              <div className="absolute inset-0 bg-background/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                {uploadingCover ? (
+                  <Loader2 className="w-8 h-8 animate-spin" />
                 ) : (
-                  <Camera className="w-6 h-6" />
+                  <div className="flex flex-col items-center gap-1">
+                    <ImageIcon className="w-6 h-6" />
+                    <span className="text-xs font-medium">Change cover</span>
+                  </div>
                 )}
               </div>
               <input
-                ref={avatarInputRef}
+                ref={coverInputRef}
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={handleAvatarChange}
+                onChange={handleCoverChange}
               />
+            </div>
+
+            {/* Avatar - overlapping cover */}
+            <div className="px-4 -mt-12">
+              <div className="relative inline-block">
+                <Avatar className="w-20 h-20 border-4 border-background cursor-pointer" onClick={handleAvatarClick}>
+                  <AvatarImage src={avatarUrl} />
+                  <AvatarFallback className="bg-primary/20">
+                    <User className="w-10 h-10 text-primary" />
+                  </AvatarFallback>
+                </Avatar>
+                <div 
+                  className="absolute inset-0 rounded-full bg-background/60 flex items-center justify-center cursor-pointer opacity-0 hover:opacity-100 transition-opacity"
+                  onClick={handleAvatarClick}
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                  ) : (
+                    <Camera className="w-6 h-6" />
+                  )}
+                </div>
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleAvatarChange}
+                />
+              </div>
+            </div>
+
+            <div className="px-4 space-y-4">
+              {/* Display Name */}
+              <div className="space-y-2">
+                <Label htmlFor="displayName">Name</Label>
+                <Input
+                  id="displayName"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your display name"
+                  maxLength={50}
+                />
+              </div>
+
+              {/* Bio */}
+              <div className="space-y-2">
+                <Label htmlFor="bio">Bio</Label>
+                <Textarea
+                  id="bio"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Tell us about yourself"
+                  maxLength={160}
+                  rows={3}
+                />
+                <p className="text-xs text-muted-foreground text-right">{bio.length}/160</p>
+              </div>
             </div>
           </div>
 
-          <div className="px-4 space-y-4">
-            {/* Display Name */}
-            <div className="space-y-2">
-              <Label htmlFor="displayName">Name</Label>
-              <Input
-                id="displayName"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your display name"
-                maxLength={50}
-              />
-            </div>
-
-            {/* Bio */}
-            <div className="space-y-2">
-              <Label htmlFor="bio">Bio</Label>
-              <Textarea
-                id="bio"
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                placeholder="Tell us about yourself"
-                maxLength={160}
-                rows={3}
-              />
-              <p className="text-xs text-muted-foreground text-right">{bio.length}/160</p>
-            </div>
+          <div className="flex justify-end gap-3 p-4 border-t border-border">
+            <Button variant="outline" onClick={() => onOpenChange(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSave} disabled={saving || uploadingAvatar || uploadingCover}>
+              {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+              Save
+            </Button>
           </div>
-        </div>
+        </DialogContent>
+      </Dialog>
 
-        <div className="flex justify-end gap-3 p-4 border-t border-border">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={saving || uploadingAvatar || uploadingCover}>
-            {saving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
-            Save
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
+      {/* Image Cropper Modal */}
+      {imageToCrop && (
+        <ImageCropper
+          open={cropperOpen}
+          onOpenChange={(open) => {
+            setCropperOpen(open);
+            if (!open) setImageToCrop(null);
+          }}
+          imageSrc={imageToCrop}
+          aspectRatio={3}
+          onCropComplete={handleCropComplete}
+        />
+      )}
+    </>
   );
 };
 
