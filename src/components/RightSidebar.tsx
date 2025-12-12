@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Search } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import AITrendingTopics from "@/components/AITrendingTopics";
 
@@ -9,18 +11,31 @@ const whoToFollow = [
 ];
 
 const RightSidebar = () => {
+  const [searchQuery, setSearchQuery] = useState("");
+  const navigate = useNavigate();
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      navigate(`/explore?q=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchQuery("");
+    }
+  };
+
   return (
     <aside className="sticky top-0 h-screen px-4 xl:px-6 py-2 overflow-y-auto hidden lg:block">
       {/* Search */}
       <div className="sticky top-0 pt-1 pb-3 bg-background">
-        <div className="relative">
+        <form onSubmit={handleSearch} className="relative">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
           <input
             type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search"
             className="w-full bg-secondary rounded-full py-3 pl-12 pr-4 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:bg-background"
           />
-        </div>
+        </form>
       </div>
 
       {/* Premium Card */}
@@ -86,7 +101,7 @@ const RightSidebar = () => {
           <a href="#" className="hover:underline">Ads info</a>
           <a href="#" className="hover:underline">More</a>
         </div>
-        <p className="mt-2">© 2024 Holly</p>
+        <p className="mt-2">© 2025 Holly</p>
       </div>
     </aside>
   );

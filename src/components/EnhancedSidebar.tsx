@@ -1,11 +1,13 @@
 import { Home, Search, Bell, Mail, Bookmark, User, Settings, LogOut, LogIn, Calendar } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const EnhancedSidebar = () => {
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const navItems = [
     { icon: Home, label: 'Home', href: '/' },
@@ -33,16 +35,24 @@ const EnhancedSidebar = () => {
 
         {/* Navigation */}
         <nav className="space-y-1">
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              to={item.href}
-              className="flex items-center gap-4 px-4 py-3 rounded-full hover:bg-muted transition-colors text-foreground"
-            >
-              <item.icon className="w-6 h-6" />
-              <span className="text-lg font-medium hidden xl:inline">{item.label}</span>
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const isActive = location.pathname === item.href;
+            return (
+              <Link
+                key={item.label}
+                to={item.href}
+                className={cn(
+                  "flex items-center gap-4 px-4 py-3 rounded-full transition-colors",
+                  isActive 
+                    ? "bg-primary/10 text-primary font-bold" 
+                    : "hover:bg-muted text-foreground"
+                )}
+              >
+                <item.icon className={cn("w-6 h-6", isActive && "stroke-[2.5]")} />
+                <span className="text-lg hidden xl:inline">{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
 
         {/* Post button */}
@@ -61,11 +71,19 @@ const EnhancedSidebar = () => {
             onClick={handleSignOut}
             className="flex items-center gap-3 w-full p-3 rounded-full hover:bg-muted transition-colors"
           >
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-              <span className="font-bold text-primary">Y</span>
-            </div>
+            {profile?.avatar_url ? (
+              <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />
+            ) : (
+              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+                <span className="font-bold text-primary">
+                  {profile?.display_name?.charAt(0) || profile?.username?.charAt(0) || user.email?.charAt(0)?.toUpperCase() || 'U'}
+                </span>
+              </div>
+            )}
             <div className="hidden xl:block text-left flex-1">
-              <p className="font-semibold text-foreground text-sm truncate">You</p>
+              <p className="font-semibold text-foreground text-sm truncate">
+                {profile?.display_name || profile?.username || 'User'}
+              </p>
               <p className="text-muted-foreground text-sm truncate">Sign out</p>
             </div>
             <LogOut className="w-5 h-5 text-muted-foreground hidden xl:block" />
