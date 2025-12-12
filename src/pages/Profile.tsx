@@ -8,7 +8,7 @@ import SEOHead from '@/components/SEOHead';
 import EnhancedPost from '@/components/EnhancedPost';
 import EditProfileModal from '@/components/EditProfileModal';
 import FollowButton from '@/components/FollowButton';
-import { User, Calendar, Loader2, ArrowLeft } from 'lucide-react';
+import { User, Calendar, Loader2, ArrowLeft, Camera } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -19,7 +19,7 @@ const Profile = () => {
   const { userId } = useParams();
   const { user, loading: authLoading } = useAuth();
   const targetUserId = userId || user?.id;
-  const { profile, posts, loading, updateProfile, uploadAvatar, refetch } = useProfile(targetUserId);
+  const { profile, posts, loading, updateProfile, uploadAvatar, uploadCover, refetch } = useProfile(targetUserId);
   const { toggleReaction, toggleBookmark } = usePosts();
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('posts');
@@ -90,8 +90,25 @@ const Profile = () => {
         </div>
       )}
       
-      {/* Banner */}
-      <div className="h-24 sm:h-32 bg-gradient-to-r from-primary/30 to-primary/10" />
+      {/* Banner / Cover Photo */}
+      <div className="relative h-24 sm:h-32 bg-gradient-to-r from-primary/30 to-primary/10">
+        {profile.cover_url && (
+          <img 
+            src={profile.cover_url} 
+            alt="Cover" 
+            className="w-full h-full object-cover"
+          />
+        )}
+        {profile.is_own_profile && (
+          <button
+            onClick={() => setEditModalOpen(true)}
+            className="absolute bottom-2 right-2 p-2 rounded-full bg-background/80 hover:bg-background transition-colors"
+            aria-label="Change cover photo"
+          >
+            <Camera className="w-4 h-4" />
+          </button>
+        )}
+      </div>
       
       {/* Profile Info */}
       <div className="px-4 pb-4">
@@ -234,6 +251,7 @@ const Profile = () => {
           profile={profile}
           onSave={updateProfile}
           onUploadAvatar={uploadAvatar}
+          onUploadCover={uploadCover}
         />
       )}
     </>

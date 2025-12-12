@@ -9,6 +9,7 @@ export interface Profile {
   username: string;
   display_name: string | null;
   avatar_url: string | null;
+  cover_url: string | null;
   bio: string | null;
   created_at: string;
 }
@@ -161,7 +162,7 @@ export const useProfile = (userId?: string) => {
     }
   };
 
-  const updateProfile = async (updates: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url'>>) => {
+  const updateProfile = async (updates: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url' | 'cover_url'>>) => {
     if (!user) return { error: 'Not authenticated' };
 
     try {
@@ -185,6 +186,35 @@ export const useProfile = (userId?: string) => {
         variant: 'destructive'
       });
       return { error };
+    }
+  };
+
+  const uploadCover = async (file: File) => {
+    if (!user) return { url: null, error: 'Not authenticated' };
+
+    try {
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('covers')
+        .upload(fileName, file, { upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from('covers')
+        .getPublicUrl(fileName);
+
+      await updateProfile({ cover_url: publicUrl });
+      return { url: publicUrl, error: null };
+    } catch (error: any) {
+      toast({
+        title: 'Error',
+        description: 'Failed to upload cover photo',
+        variant: 'destructive'
+      });
+      return { url: null, error };
     }
   };
 
@@ -227,7 +257,8 @@ export const useProfile = (userId?: string) => {
     posts, 
     loading, 
     updateProfile, 
-    uploadAvatar, 
+    uploadAvatar,
+    uploadCover,
     refetch: fetchProfile 
   };
 };
