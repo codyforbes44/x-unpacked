@@ -6,11 +6,11 @@ import CommentsDialog from './CommentsDialog';
 import { StoriesBar } from './StoriesBar';
 import { usePosts } from '@/hooks/usePosts';
 import { useReposts } from '@/hooks/useReposts';
-import { Loader2 } from 'lucide-react';
+import { Loader2, ArrowUp } from 'lucide-react';
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area';
 
 const EnhancedFeed = () => {
-  const { posts, loading, createPost, deletePost, toggleReaction, toggleBookmark, toggleRepost } = usePosts();
+  const { posts, loading, newPostsCount, showNewPosts, createPost, deletePost, toggleReaction, toggleBookmark, toggleRepost } = usePosts();
   const { quoteRepost } = useReposts();
   const [activeTab, setActiveTab] = useState<'for-you' | 'following'>('for-you');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
@@ -77,6 +77,20 @@ const EnhancedFeed = () => {
       <div className={isMobile ? 'hidden' : ''}>
         <EnhancedComposePost onPost={createPost} onPostThread={handlePostThread} />
       </div>
+
+      {/* New Posts Banner */}
+      {newPostsCount > 0 && (
+        <button
+          onClick={() => {
+            showNewPosts();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className="sticky top-[105px] z-20 w-full py-3 bg-primary text-primary-foreground font-medium flex items-center justify-center gap-2 hover:bg-primary/90 transition-colors shadow-lg"
+        >
+          <ArrowUp className="w-4 h-4" />
+          Show {newPostsCount} new {newPostsCount === 1 ? 'post' : 'posts'}
+        </button>
+      )}
 
       {/* Posts */}
       {loading ? (

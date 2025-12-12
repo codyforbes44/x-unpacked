@@ -31,9 +31,17 @@ export interface PostWithDetails {
 
 export const usePosts = () => {
   const [posts, setPosts] = useState<PostWithDetails[]>([]);
+  const [newPostsCount, setNewPostsCount] = useState(0);
+  const [pendingPosts, setPendingPosts] = useState<PostWithDetails[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
+
+  const showNewPosts = () => {
+    setPosts((prev) => [...pendingPosts, ...prev]);
+    setPendingPosts([]);
+    setNewPostsCount(0);
+  };
 
   const fetchPosts = async () => {
     try {
@@ -359,9 +367,19 @@ export const usePosts = () => {
         { event: 'INSERT', schema: 'public', table: 'posts' },
         async (payload) => {
           console.log('New post received:', payload);
-          const newPost = await fetchSinglePost(payload.new.id);
-          if (newPost) {
-            setPosts((prev) => [newPost, ...prev]);
+          const newPostData = payload.new as { user_id?: string };
+          // If it's the current user's post, add directly; otherwise queue it
+          if (user && newPostData.user_id === user.id) {
+            const newPost = await fetchSinglePost(payload.new.id);
+            if (newPost) {
+              setPosts((prev) => [newPost, ...prev]);
+            }
+          } else {
+            const newPost = await fetchSinglePost(payload.new.id);
+            if (newPost) {
+              setPendingPosts((prev) => [newPost, ...prev]);
+              setNewPostsCount((prev) => prev + 1);
+            }
           }
         }
       )
@@ -432,6 +450,8 @@ export const usePosts = () => {
   return {
     posts,
     loading,
+    newPostsCount,
+    showNewPosts,
     createPost,
     deletePost,
     toggleReaction,
