@@ -1,4 +1,4 @@
-import { Menu, ArrowLeft, MoreHorizontal } from 'lucide-react';
+import { Menu, ArrowLeft } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
@@ -20,7 +20,14 @@ const MobileHeader = ({
   rightAction 
 }: MobileHeaderProps) => {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
+
+  const getInitial = () => {
+    if (profile?.display_name) return profile.display_name[0].toUpperCase();
+    if (profile?.username) return profile.username[0].toUpperCase();
+    if (user?.email) return user.email[0].toUpperCase();
+    return 'U';
+  };
 
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur-md border-b border-border md:hidden">
@@ -44,9 +51,9 @@ const MobileHeader = ({
             >
               {user ? (
                 <Avatar className="w-8 h-8">
-                  <AvatarImage src="" />
+                  <AvatarImage src={profile?.avatar_url || ''} />
                   <AvatarFallback className="bg-primary/20 text-primary text-sm">
-                    {user.email?.[0]?.toUpperCase() || 'U'}
+                    {getInitial()}
                   </AvatarFallback>
                 </Avatar>
               ) : (
