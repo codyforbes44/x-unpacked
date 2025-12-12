@@ -1,10 +1,12 @@
-import { Home, Search, Bell, Mail, Bookmark, User, Settings, LogOut, LogIn, X } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Home, Search, Bell, Mail, Bookmark, User, Settings, LogOut, LogIn } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Separator } from '@/components/ui/separator';
+import { useQuery } from '@tanstack/react-query';
+import { supabase } from '@/integrations/supabase/client';
 
 interface MobileSidebarProps {
   open: boolean;
@@ -22,8 +24,27 @@ const navItems = [
 ];
 
 const MobileSidebar = ({ open, onOpenChange }: MobileSidebarProps) => {
-  const { user, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const navigate = useNavigate();
+
+  // Fetch follow counts
+  const { data: followCounts } = useQuery({
+    queryKey: ['follow-counts', user?.id],
+    queryFn: async () => {
+      if (!user?.id) return { following: 0, followers: 0 };
+      
+      const [followingRes, followersRes] = await Promise.all([
+        supabase.from('follows').select('id', { count: 'exact' }).eq('follower_id', user.id),
+        supabase.from('follows').select('id', { count: 'exact' }).eq('following_id', user.id),
+      ]);
+      
+      return {
+        following: followingRes.count || 0,
+        followers: followersRes.count || 0,
+      };
+    },
+    enabled: !!user?.id,
+  });
 
   const handleSignOut = async () => {
     await signOut();
@@ -34,6 +55,13 @@ const MobileSidebar = ({ open, onOpenChange }: MobileSidebarProps) => {
   const handleNavClick = (href: string) => {
     navigate(href);
     onOpenChange(false);
+  };
+
+  const getInitial = () => {
+    if (profile?.display_name) return profile.display_name[0].toUpperCase();
+    if (profile?.username) return profile.username[0].toUpperCase();
+    if (user?.email) return user.email[0].toUpperCase();
+    return 'U';
   };
 
   return (
@@ -47,17 +75,17 @@ const MobileSidebar = ({ open, onOpenChange }: MobileSidebarProps) => {
         {user ? (
           <div className="px-4 pb-4">
             <Avatar className="w-12 h-12 mb-2">
-              <AvatarImage src="" />
+              <AvatarImage src={profile?.avatar_url || ''} />
               <AvatarFallback className="bg-primary/20 text-primary">
-                {user.email?.[0]?.toUpperCase() || 'U'}
+                {getInitial()}
               </AvatarFallback>
             </Avatar>
-            <p className="font-bold text-foreground">You</p>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+            <p className="font-bold text-foreground">{profile?.display_name || profile?.username || 'You'}</p>
+            <p className="text-sm text-muted-foreground">@{profile?.username || user.email}</p>
             
             <div className="flex gap-4 mt-3 text-sm">
-              <span><strong>0</strong> <span className="text-muted-foreground">Following</span></span>
-              <span><strong>0</strong> <span className="text-muted-foreground">Followers</span></span>
+              <span><strong>{followCounts?.following || 0}</strong> <span className="text-muted-foreground">Following</span></span>
+              <span><strong>{followCounts?.followers || 0}</strong> <span className="text-muted-foreground">Followers</span></span>
             </div>
           </div>
         ) : (
