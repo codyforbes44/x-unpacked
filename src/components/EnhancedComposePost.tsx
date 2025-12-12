@@ -13,6 +13,22 @@ interface EnhancedComposePostProps {
 
 const MAX_CHARS = 500;
 
+const UserAvatar = () => {
+  const { user, profile } = useAuth();
+  
+  if (profile?.avatar_url) {
+    return <img src={profile.avatar_url} alt="" className="w-10 h-10 rounded-full object-cover" />;
+  }
+  
+  const initial = profile?.display_name?.charAt(0) || profile?.username?.charAt(0) || user?.email?.charAt(0)?.toUpperCase() || 'U';
+  
+  return (
+    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+      <span className="text-lg font-bold text-primary">{initial}</span>
+    </div>
+  );
+};
+
 const EnhancedComposePost = ({ onPost, onPostThread }: EnhancedComposePostProps) => {
   const [content, setContent] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -52,9 +68,7 @@ const EnhancedComposePost = ({ onPost, onPostThread }: EnhancedComposePostProps)
     <div className="border-b border-border p-4">
       <div className="flex gap-3">
         <div className="flex-shrink-0">
-          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-            <span className="text-lg font-bold text-primary">Y</span>
-          </div>
+          <UserAvatar />
         </div>
 
         <div className="flex-1">
