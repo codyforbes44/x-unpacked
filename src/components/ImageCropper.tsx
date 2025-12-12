@@ -10,6 +10,7 @@ interface ImageCropperProps {
   onOpenChange: (open: boolean) => void;
   imageSrc: string;
   aspectRatio?: number;
+  circularCrop?: boolean;
   onCropComplete: (croppedBlob: Blob) => void;
 }
 
@@ -29,16 +30,18 @@ function centerAspectCrop(mediaWidth: number, mediaHeight: number, aspect: numbe
   );
 }
 
-const ImageCropper = ({ open, onOpenChange, imageSrc, aspectRatio = 3, onCropComplete }: ImageCropperProps) => {
+const ImageCropper = ({ open, onOpenChange, imageSrc, aspectRatio = 3, circularCrop = false, onCropComplete }: ImageCropperProps) => {
   const [crop, setCrop] = useState<Crop>();
   const [completedCrop, setCompletedCrop] = useState<PixelCrop>();
   const [saving, setSaving] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
+  const effectiveAspect = circularCrop ? 1 : aspectRatio;
+
   const onImageLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     const { width, height } = e.currentTarget;
-    setCrop(centerAspectCrop(width, height, aspectRatio));
-  }, [aspectRatio]);
+    setCrop(centerAspectCrop(width, height, effectiveAspect));
+  }, [effectiveAspect]);
 
   const getCroppedImg = useCallback(async (): Promise<Blob | null> => {
     const image = imgRef.current;
@@ -51,8 +54,19 @@ const ImageCropper = ({ open, onOpenChange, imageSrc, aspectRatio = 3, onCropCom
     const scaleX = image.naturalWidth / image.width;
     const scaleY = image.naturalHeight / image.height;
 
-    canvas.width = completedCrop.width * scaleX;
-    canvas.height = completedCrop.height * scaleY;
+    const outputWidth = completedCrop.width * scaleX;
+    const outputHeight = completedCrop.height * scaleY;
+
+    canvas.width = outputWidth;
+    canvas.height = outputHeight;
+
+    // For circular crops, apply a circular mask
+    if (circularCrop) {
+      ctx.beginPath();
+      ctx.arc(outputWidth / 2, outputHeight / 2, Math.min(outputWidth, outputHeight) / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+    }
 
     ctx.drawImage(
       image,
@@ -62,18 +76,18 @@ const ImageCropper = ({ open, onOpenChange, imageSrc, aspectRatio = 3, onCropCom
       completedCrop.height * scaleY,
       0,
       0,
-      canvas.width,
-      canvas.height,
+      outputWidth,
+      outputHeight,
     );
 
     return new Promise((resolve) => {
       canvas.toBlob(
         (blob) => resolve(blob),
-        'image/jpeg',
-        0.9
+        'image/png',
+        1
       );
     });
-  }, [completedCrop]);
+  }, [completedCrop, circularCrop]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -90,7 +104,7 @@ const ImageCropper = ({ open, onOpenChange, imageSrc, aspectRatio = 3, onCropCom
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Adjust cover photo</DialogTitle>
+          <DialogTitle>{circularCrop ? 'Adjust profile photo' : 'Adjust cover photo'}</DialogTitle>
         </DialogHeader>
 
         <div className="py-4">
@@ -98,7 +112,8 @@ const ImageCropper = ({ open, onOpenChange, imageSrc, aspectRatio = 3, onCropCom
             crop={crop}
             onChange={(_, percentCrop) => setCrop(percentCrop)}
             onComplete={(c) => setCompletedCrop(c)}
-            aspect={aspectRatio}
+            aspect={effectiveAspect}
+            circularCrop={circularCrop}
             className="max-h-[60vh]"
           >
             <img
