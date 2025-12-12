@@ -3,6 +3,7 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import MobileNav from './MobileNav';
 import MobileHeader from './MobileHeader';
 import MobileSidebar from './MobileSidebar';
+import MobileComposeFAB from './MobileComposeFAB';
 import EnhancedSidebar from '@/components/EnhancedSidebar';
 import RightSidebar from '@/components/RightSidebar';
 
@@ -48,6 +49,7 @@ const ResponsiveLayout = ({
           {children}
         </main>
         
+        <MobileComposeFAB />
         <MobileNav />
       </div>
     );
