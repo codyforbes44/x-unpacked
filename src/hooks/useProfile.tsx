@@ -22,9 +22,28 @@ export interface ProfileWithStats extends Profile {
   is_own_profile: boolean;
 }
 
+export interface Reply {
+  id: string;
+  content: string;
+  created_at: string;
+  post_id: string;
+  post: {
+    id: string;
+    content: string;
+    user_id: string;
+    profile: {
+      username: string;
+      display_name: string | null;
+      avatar_url: string | null;
+    };
+  };
+}
+
 export const useProfile = (userId?: string) => {
   const [profile, setProfile] = useState<ProfileWithStats | null>(null);
   const [posts, setPosts] = useState<any[]>([]);
+  const [replies, setReplies] = useState<Reply[]>([]);
+  const [likedPosts, setLikedPosts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { toast } = useToast();
@@ -162,6 +181,176 @@ export const useProfile = (userId?: string) => {
     }
   };
 
+  const fetchUserReplies = async () => {
+    if (!targetUserId) return;
+
+    try {
+      // Fetch comments by this user with the parent post info
+      const { data: commentsData, error } = await supabase
+        .from('comments')
+        .select(`
+          id,
+          content,
+          created_at,
+          post_id
+        `)
+        .eq('user_id', targetUserId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (!commentsData || commentsData.length === 0) {
+        setReplies([]);
+        return;
+      }
+
+      // Get unique post IDs
+      const postIds = [...new Set(commentsData.map(c => c.post_id))];
+
+      // Fetch the parent posts with their profiles
+      const { data: postsData } = await supabase
+        .from('posts')
+        .select('id, content, user_id')
+        .in('id', postIds);
+
+      if (!postsData) {
+        setReplies([]);
+        return;
+      }
+
+      // Get unique user IDs from posts
+      const userIds = [...new Set(postsData.map(p => p.user_id))];
+
+      // Fetch profiles for post authors
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('user_id, username, display_name, avatar_url')
+        .in('user_id', userIds);
+
+      const profilesMap = (profilesData || []).reduce((acc, p) => {
+        acc[p.user_id] = p;
+        return acc;
+      }, {} as Record<string, any>);
+
+      const postsMap = (postsData || []).reduce((acc, p) => {
+        acc[p.id] = {
+          ...p,
+          profile: profilesMap[p.user_id] || { username: 'unknown', display_name: null, avatar_url: null }
+        };
+        return acc;
+      }, {} as Record<string, any>);
+
+      const enrichedReplies: Reply[] = commentsData.map(comment => ({
+        ...comment,
+        post: postsMap[comment.post_id]
+      })).filter(r => r.post);
+
+      setReplies(enrichedReplies);
+    } catch (error) {
+      console.error('Error fetching user replies:', error);
+    }
+  };
+
+  const fetchUserLikes = async () => {
+    if (!targetUserId) return;
+
+    try {
+      // Fetch reactions by this user
+      const { data: reactionsData, error } = await supabase
+        .from('reactions')
+        .select('post_id, created_at')
+        .eq('user_id', targetUserId)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      if (!reactionsData || reactionsData.length === 0) {
+        setLikedPosts([]);
+        return;
+      }
+
+      // Get unique post IDs
+      const postIds = [...new Set(reactionsData.map(r => r.post_id))];
+
+      // Fetch the posts
+      const { data: postsData } = await supabase
+        .from('posts')
+        .select(`
+          id,
+          content,
+          image_url,
+          created_at,
+          user_id,
+          reactions (
+            id,
+            user_id,
+            reaction_type
+          )
+        `)
+        .in('id', postIds);
+
+      if (!postsData) {
+        setLikedPosts([]);
+        return;
+      }
+
+      // Get unique user IDs from posts
+      const userIds = [...new Set(postsData.map(p => p.user_id))];
+
+      // Fetch profiles for post authors
+      const { data: profilesData } = await supabase
+        .from('profiles')
+        .select('user_id, username, display_name, avatar_url')
+        .in('user_id', userIds);
+
+      const profilesMap = (profilesData || []).reduce((acc, p) => {
+        acc[p.user_id] = p;
+        return acc;
+      }, {} as Record<string, any>);
+
+      // Get comments count for each post
+      const { data: commentsData } = await supabase
+        .from('comments')
+        .select('post_id')
+        .in('post_id', postIds);
+
+      const commentsCountMap = (commentsData || []).reduce((acc, c) => {
+        acc[c.post_id] = (acc[c.post_id] || 0) + 1;
+        return acc;
+      }, {} as Record<string, number>);
+
+      // Get bookmarks for current user
+      let bookmarksSet = new Set<string>();
+      if (user) {
+        const { data: bookmarksData } = await supabase
+          .from('bookmarks')
+          .select('post_id')
+          .eq('user_id', user.id)
+          .in('post_id', postIds);
+        bookmarksSet = new Set((bookmarksData || []).map(b => b.post_id));
+      }
+
+      // Order by reaction created_at
+      const reactionOrder = reactionsData.reduce((acc, r, idx) => {
+        acc[r.post_id] = idx;
+        return acc;
+      }, {} as Record<string, number>);
+
+      const enrichedPosts = postsData
+        .map(post => ({
+          ...post,
+          profile: profilesMap[post.user_id] || { username: 'unknown', display_name: null, avatar_url: null },
+          comments_count: commentsCountMap[post.id] || 0,
+          is_bookmarked: bookmarksSet.has(post.id)
+        }))
+        .sort((a, b) => reactionOrder[a.id] - reactionOrder[b.id]);
+
+      setLikedPosts(enrichedPosts);
+    } catch (error) {
+      console.error('Error fetching user likes:', error);
+    }
+  };
+
   const updateProfile = async (updates: Partial<Pick<Profile, 'display_name' | 'bio' | 'avatar_url' | 'cover_url'>>) => {
     if (!user) return { error: 'Not authenticated' };
 
@@ -250,11 +439,15 @@ export const useProfile = (userId?: string) => {
   useEffect(() => {
     fetchProfile();
     fetchUserPosts();
+    fetchUserReplies();
+    fetchUserLikes();
   }, [targetUserId, user]);
 
   return { 
     profile, 
-    posts, 
+    posts,
+    replies,
+    likedPosts,
     loading, 
     updateProfile, 
     uploadAvatar,
