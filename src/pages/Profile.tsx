@@ -20,7 +20,7 @@ const Profile = () => {
   const { userId } = useParams();
   const { user, loading: authLoading } = useAuth();
   const targetUserId = userId || user?.id;
-  const { profile, posts, loading, updateProfile, uploadAvatar, uploadCover, refetch } = useProfile(targetUserId);
+  const { profile, posts, replies, likedPosts, loading, updateProfile, uploadAvatar, uploadCover, refetch } = useProfile(targetUserId);
   const { toggleReaction, toggleBookmark } = usePosts();
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState('posts');
@@ -228,15 +228,64 @@ const Profile = () => {
         </TabsContent>
 
         <TabsContent value="replies" className="mt-0">
-          <div className="p-6 text-center text-muted-foreground">
-            <p>No replies yet</p>
-          </div>
+          {replies.length === 0 ? (
+            <div className="p-6 text-center text-muted-foreground">
+              <p>No replies yet</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {replies.map((reply) => (
+                <div key={reply.id} className="p-4 hover:bg-muted/30 transition-colors">
+                  <div className="text-xs text-muted-foreground mb-2">
+                    Replying to{' '}
+                    <button 
+                      onClick={() => navigate(`/profile/${reply.post.profile.username}`)}
+                      className="text-primary hover:underline"
+                    >
+                      @{reply.post.profile.username}
+                    </button>
+                  </div>
+                  <p className="text-sm mb-3">{reply.content}</p>
+                  <button 
+                    onClick={() => navigate(`/post/${reply.post_id}`)}
+                    className="w-full text-left p-3 border border-border rounded-xl hover:bg-muted/50 transition-colors"
+                  >
+                    <div className="flex items-center gap-2 mb-1">
+                      <Avatar className="w-5 h-5">
+                        <AvatarImage src={reply.post.profile.avatar_url || ''} />
+                        <AvatarFallback className="bg-primary/20 text-[10px]">
+                          {reply.post.profile.username?.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                      <span className="text-xs font-medium">{reply.post.profile.display_name || reply.post.profile.username}</span>
+                      <span className="text-xs text-muted-foreground">@{reply.post.profile.username}</span>
+                    </div>
+                    <p className="text-xs text-muted-foreground line-clamp-2">{reply.post.content}</p>
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="likes" className="mt-0">
-          <div className="p-6 text-center text-muted-foreground">
-            <p>No likes yet</p>
-          </div>
+          {likedPosts.length === 0 ? (
+            <div className="p-6 text-center text-muted-foreground">
+              <p>No likes yet</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {likedPosts.map((post) => (
+                <EnhancedPost
+                  key={post.id}
+                  post={post}
+                  onReact={(postId, type) => toggleReaction(postId, type)}
+                  onBookmark={(postId) => toggleBookmark(postId)}
+                  onCommentClick={() => {}}
+                />
+              ))}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
     </>
